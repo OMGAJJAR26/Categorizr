@@ -6,6 +6,8 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useData } from "../context/DataContext";
 import HomeSkeleton from "../components/skeleton/HomeSkeleton";
 import HomeCards from "../components/home/HomeCards";
+import FeedbackModal from "../components/feedback/FeedbackModal";
+import { useFeedbackPrompt } from "../components/feedback/useFeedbackPrompt";
 import { Search, Plus, Link, ListChecks, Check } from "lucide-react";
 import ReceiptDetail from "./ReceiptDetail";
 import FilterBar from "../components/filters/FilterBar";
@@ -28,7 +30,7 @@ import IntegrationsModal from "../components/IntegrationsModal";
 import { useReceiptFilters } from "../hooks/useReceiptFilters";
 import { splitMediaField } from "../utils/mediaUrlUtils";
 import { useReceiptSorting } from "../hooks/useReceiptSorting";
-import { useReceiptGrouping } from "../hooks/useReceiptGrouping";
+import { isToBeVerified, useReceiptGrouping } from "../hooks/useReceiptGrouping";
 import { useReportGeneration } from "../hooks/useReportGeneration";
 import { usePaymentDisplay } from "../hooks/usePaymentDisplay";
 import { useChatAssistant } from "../hooks/useChatAssistant";
@@ -171,6 +173,12 @@ const HomePage = () => {
   const [scrollToReceiptId, setScrollToReceiptId] = useState(null);
   const mobileSearchInputRef = useRef(null);
   const receiptsScrollRef = useRef(null);
+
+  // "How is Categorizr working for you?" popup, shown once after the user's third saved receipt.
+  const savedReceiptCount = useMemo(() => (receipts || []).filter((r) => !isToBeVerified(r)).length, [receipts]);
+  const savedCountRef = useRef(0);
+  savedCountRef.current = savedReceiptCount;
+  const feedback = useFeedbackPrompt({ getSavedCount: () => savedCountRef.current });
   const [showMobileSearch, setShowMobileSearch] = useState(false);
 
   // Ref to track modal state for popstate handler
@@ -602,6 +610,7 @@ const HomePage = () => {
     // A 1.5s delay gives the server time to commit the new receipt before we re-query.
     silentRefreshData(1500);
     setToast({ isVisible: true, message: "Receipt Added", type: "success" });
+    feedback.onReceiptAdded();
   };
 
   // ── Multiple Receipt Scan → Draft Receipts ──────────────────────────────────
@@ -1691,6 +1700,8 @@ const HomePage = () => {
             />
           )}
           </Suspense>
+
+          <FeedbackModal {...feedback.modalProps} />
 
           <DeleteConfirmationDialog
             isOpen={showDeleteConfirmation}

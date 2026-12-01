@@ -1,0 +1,98 @@
+// Rules and storage for the "How is Categorizr working for you?" popup. Pure functions (the
+// storage is passed in) so they can be tested without a browser.
+
+// Ask once the user has this many saved receipts, right after they add one.
+export const FEEDBACK_MIN_RECEIPTS = 3;
+export const MAX_MESSAGE_LENGTH = 500;
+
+// What each star count means. The popup shows these as the quick options next to the stars.
+export const RATING_OPTIONS = [
+  { value: 1, label: "Bad" },
+  { value: 2, label: "Poor" },
+  { value: 3, label: "Okay" },
+  { value: 4, label: "Good" },
+  { value: 5, label: "Excellent" },
+];
+
+export const ratingLabel = (value) => RATING_OPTIONS.find((o) => o.value === value)?.label || "";
+
+// ── Has this user been asked already? (kept per user, on this device) ───────────────────
+export const feedbackStateKey = (userId) => `feedback_prompt_${userId || "anon"}`;
+
+export function readFeedbackState(storage, userId) {
+  try {
+    const parsed = JSON.parse(storage.getItem(feedbackStateKey(userId)) || "null");
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeFeedbackState(storage, userId, state) {
+  try {
+    storage.setItem(feedbackStateKey(userId), JSON.stringify(state));
+  } catch {
+    /* storage unavailable: the popup may be asked again next time */
+  }
+}
+
+// Ask when the user has enough receipts and has neither answered nor dismissed it before.
+export function shouldAskForFeedback({ savedCount, state, minReceipts = FEEDBACK_MIN_RECEIPTS }) {
+  if (state && (state.status === "submitted" || state.status === "dismissed")) return false;
+  return Number(savedCount) >= minReceipts;
+}
+
+// ── What is sent ───────────────────────────────────────────────────────────────────────
+export function buildFeedbackPayload({ rating, message, receiptCount }) {
+  const stars = Math.min(5, Math.max(1, Math.round(Number(rating) || 0)));
+  return {
+    rating: stars,
+    ratingLabel: ratingLabel(stars),
+    message: String(message || "").trim().slice(0, MAX_MESSAGE_LENGTH),
+    receiptCount: Math.max(0, Math.round(Number(receiptCount) || 0)),
+    platform: "web",
+    submittedAt: Math.floor(Date.now() / 1000),
+  };
+}
+
+// Did the server accept the answer? The backend replies to errors with HTTP 200 and a body
+// like { code: "010", message: "Session Token Invalid" }; anything else JSON counts as accepted.
+export function isAcceptedResponse(data) {
+  if (!data || typeof data !== "object") return true;
+  if (data.code == null || !data.message) return true;
+  const okCode = ["0", "00", "000", "200"].includes(String(data.code).trim());
+  const okMessage = /\b(success|successful|successfully|ok)\b/i.test(String(data.message));
+  return okCode || okMessage;
+}
+
+// ── Answers that could not be sent yet (no connection, or the server said no) ───────────
+const OUTBOX_KEY = "feedback_outbox";
+const OUTBOX_CAP = 10;
+
+export function readOutbox(storage) {
+  try {
+    const list = JSON.parse(storage.getItem(OUTBOX_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOutbox(storage, list) {
+  try {
+    storage.setItem(OUTBOX_KEY, JSON.stringify(list.slice(-OUTBOX_CAP)));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function addToOutbox(storage, payload) {
+  writeOutbox(storage, [...readOutbox(storage), payload]);
+}
+
+export function removeFromOutbox(storage, payload) {
+  writeOutbox(
+    storage,
+    readOutbox(storage).filter((p) => p.submittedAt !== payload.submittedAt || p.message !== payload.message),
+  );
+}
