@@ -1,0 +1,2177 @@
+swagger: '2.0'
+info:
+  title: CategorizrMail Api
+  description: For mobile app and web app usage
+  version: 1.0.0
+host: categorizr.com
+schemes:
+  - http
+basePath: /emailserver/api
+consumes:
+  - application/json
+produces:
+  - application/json
+paths:
+  /user/login:
+    post:
+      summary: Login user
+      description: This end point is used to login user. 
+      parameters:
+        - name: userName
+          in: query
+          description: email address or user name
+          required: true
+          type: string
+        - name: password
+          in: query
+          description: md5 encoded password
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return LoginResponse
+          schema:
+            $ref: '#/definitions/LoginResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'   
+  /user/signup:
+    post:
+      summary: Signup User
+      description: This end point is used to login user.
+      parameters:
+        - name: createUserRequest
+          in: body
+          description: createUserRequest
+          required: true
+          schema:
+            $ref: '#/definitions/CreateUserRequest'
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return LoginResponse
+          schema:
+            $ref: '#/definitions/LoginResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/updatedevicetoken:
+    put:
+      summary: Update Device Token
+      description: will return list of user
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: deviceId
+          in: query
+          description: device id.
+          required: true
+          type: integer
+        - name: deviceType
+          in: query
+          required: true
+          type: integer
+          enum:
+            - 0
+            - 1
+            - 2
+          description: 0 is equal to Android device and 1 is equal to iPhone device and 2 is equal to web device.
+        - name: deviceToken
+          in: query
+          description: device token.
+          required: true
+          type: string
+        - name: version
+          in: query
+          description: version.
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/updateuser:
+    put:
+      summary: Update User Profile
+      description: This end point is used to update user profile.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: createUserRequest
+          in: body
+          description: createUserRequest
+          required: true
+          schema:
+            $ref: '#/definitions/CreateUserRequest'
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return Updated user response
+          schema:
+            $ref: '#/definitions/User'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getuserdetails:
+    get:
+      summary: Get User Profile
+      description: This end point is used to get user profile.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return user response
+          schema:
+            $ref: '#/definitions/User'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/searchuser:
+    get:
+      summary: Search User Profile
+      description: This end point is used to search user profile.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: searchterm
+          in: query
+          description: search term
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return user response
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/User'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/forwardreceipt:
+    post:
+      summary: Forword receipt
+      description: This end point is used to forword receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: UserReceipt
+          in: body
+          description: UserReceipt
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceipt'
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return original username
+          schema:
+            $ref: '#/definitions/OriginalUser'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/forwardreceiptv2:
+    post:
+      summary: Forword receipt
+      description: This end point is used to forword receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: UserReceipt
+          in: body
+          description: UserReceipt
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceipt'
+      tags:
+        - user
+      responses:
+        '200':
+          description: will return original username
+          schema:
+            $ref: '#/definitions/OriginalUser'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getuserreceipt:
+    get:
+      summary: Get User Receipt
+      description: This end point is used to get user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: fk_user_id
+          in: query
+          description: user id
+          required: true
+          type: integer
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+          schema:
+            $ref: '#/definitions/UserReceiptResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getreceipthistory:
+    get:
+      summary: Get User Receipt history
+      description: This end point is used to get user receipt history.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: fk_receipt_id
+          in: query
+          description: receipt id
+          required: true
+          type: integer
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+          schema:
+              $ref: '#/definitions/UserReceiptResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getreceiptfromdate:
+    get:
+      summary: Get User Receipt From Date
+      description: This end point is used to get user receipt from date.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: fk_user_id
+          in: query
+          description: user id
+          required: true
+          type: integer
+        - name: date_time_stamp
+          in: query
+          description: date timestamp
+          required: false
+          type: integer
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+          schema:
+            $ref: '#/definitions/UserReceiptResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getreceiptfromdatev1:
+    get:
+      summary: Get User Receipt From Date (With TAX)
+      description: This end point is used to get user receipt from date.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: fk_user_id
+          in: query
+          description: user id
+          required: true
+          type: integer
+        - name: date_time_stamp
+          in: query
+          description: date timestamp
+          required: false
+          type: integer
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/UserReceiptv1'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/getunreaduserreceipt:
+    get:
+      summary: Get User Receipt
+      description: This end point is used to get user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+          schema:
+            $ref: '#/definitions/UserReceiptResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/uploadmedia:
+    post:
+      summary: Upload Media
+      description: user can upload multiple media with this api
+      consumes:
+        - multipart/form-data
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: filemedia
+          in: formData
+          description: upload multiple media file uploader name
+          required: true
+          type: file
+      tags:
+        - uploadmedia
+      responses:
+        '200':
+          description: will return full image url and thumb url
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/uploadmedia'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/uploadmediaV1:
+    post:
+      summary: Upload Media to google cloud
+      description: user can upload multiple media with this api
+      consumes:
+        - multipart/form-data
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: file
+          in: formData
+          description: upload multiple media file uploader name
+          required: true
+          type: file
+      tags:
+        - uploadmedia
+      responses:
+        '200':
+          description: will return full image url and thumb url
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/uploadmedia'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/forgotusername:
+    get:
+      summary: Forgot Username
+      description: This end point is used to forgot username.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: recoveryEmail
+          in: query
+          description: recovery email id
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/forgotpassword:
+    get:
+      summary: Forgot Password
+      description: This end point is used to forgot password.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: recoveryEmail
+          in: query
+          description: recovery email id
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/resetpassword:
+    get:
+      summary: Reset Password
+      description: This end point is used to reset password.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: recoveryEmail
+          in: query
+          description: recovery email id
+          required: true
+          type: string
+        - name: password
+          in: query
+          description: password
+          required: true
+          type: string
+        - name: confirmPassword
+          in: query
+          description: confirm password
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/deleteuser:
+    delete:
+      summary: Delete User
+      description: user delete with this api
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/sendmailotptoverify:
+    post:
+      summary: Send OTP to recovery email id
+      description: This end point is used to send OTP to recovery email id for email verification.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/sendmailotptoverifyv1:
+    post:
+      summary: Send OTP to recovery email id mail working
+      description: This end point is used to send OTP to recovery email id for email verification.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/verifymailotpforemail:
+    post:
+      summary: Verify send OTP to recovery email id
+      description: This end point is used to verify send OTP to recovery email id for email verification.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: code
+          in: query
+          description: code from recovery email id
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/verifymailotpforemailv1:
+    post:
+      summary: Verify send OTP to recovery email id mail working
+      description: This end point is used to verify send OTP to recovery email id for email verification.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: code
+          in: query
+          description: code from recovery email id
+          required: true
+          type: string
+      tags:
+        - user
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/addUserNetwork:
+    post:
+      summary: Add User Network
+      description: This end point is used to add user network.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: createUserRequest
+          in: body
+          description: createUserRequest
+          required: true
+          schema:
+            $ref: '#/definitions/CreateUserNetworkRequest'
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return Updated user response
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/getMyNetwork:
+    get:
+      summary: Get User Network
+      description: This end point is used to get user network.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return user response
+          schema:
+              type: array
+              items:
+                $ref: '#/definitions/User'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/getPendingRequest:
+    get:
+      summary: Get pending request
+      description: This end point is used to get pending request.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return user response
+          schema:
+              type: array
+              items:
+                $ref: '#/definitions/User'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/getPendingRequestCount:
+    get:
+      summary: Get pending request count
+      description: This end point is used to get pending request count.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return get pending request count
+          schema:
+            $ref: '#/definitions/PendingRequestCount'  
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/deleteNetwork:
+    delete:
+      summary: Delete User Network
+      description: This end point is used to delete user network.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: userid
+          in: query
+          description: searchterm
+          required: true
+          type: string
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /usernetwork/searchNetwork:
+    get:
+      summary: Search User Network
+      description: This end point is used to search user network.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: userid
+          in: query
+          description: searchterm
+          required: true
+          type: string
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return user response
+          schema:
+              type: array
+              items:
+                $ref: '#/definitions/CreateUserNetworkRequest'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'   
+  /usernetwork/updateNetworkStatus:
+    put:
+      summary: Update User Network Status
+      description: This end point is used to update user network status.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: networkUserId
+          in: query
+          description: networkUserId
+          required: true
+          type: string
+        - name: status
+          in: query
+          description: status
+          required: true
+          type: string
+      tags:
+        - User Network
+      responses:
+        '200':
+          description: will return user response
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /tax/addTax:
+    post:
+      summary: Add Tax
+      description: This end point is used to add tax.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: createUserRequest
+          in: body
+          description: createUserRequest
+          required: true
+          schema:
+            $ref: '#/definitions/TaxResponse'
+      tags:
+        - Tax
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/TaxResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /tax/getTax:
+    get:
+      summary: Get All Tax
+      description: This end point is used to get all tax request.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: date_time_stamp
+          in: query
+          description: date timestamp
+          required: false
+          type: integer
+      tags:
+        - Tax
+      responses:
+        '200':
+          description: will return response
+          schema:
+              type: array
+              items:
+                $ref: '#/definitions/TaxResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /tax/updateTax:
+    put:
+      summary: Update Tax
+      description: This end point is used to update tax.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptCreateRequest
+          in: body
+          description: add tax id in model for update
+          required: true
+          schema:
+            $ref: '#/definitions/TaxResponse'
+      tags:
+        - Tax
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/TaxResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /tax/deleteTax:
+    delete:
+      summary: Delete Tax
+      description: This end point is used to delete tax.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: deleteId
+          in: query
+          description: tax id
+          required: true
+          type: string
+      tags:
+        - Tax
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/listalert:
+    post:
+      summary: Get List of alert
+      description: will return list of alert
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: numberofrecord
+          in: query
+          description: number of record
+          required: true
+          type: integer
+        - name: pagenumber
+          in: query
+          description: pagenumber should be start from 0
+          required: true
+          type: integer
+        - name: lastrecordid
+          in: query
+          description: last record end id
+          required: true
+          type: string
+      tags:
+        - PushNotification
+      responses:
+        '200':
+          description: Get All List Alert By User.
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/ListAlert'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/readmessage:
+    post:
+      summary: Update Read Unread Status
+      description: Update Read Unread Status
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: notificationid
+          in: query
+          description: notification.
+          required: true
+          type: string
+      tags:
+        - PushNotification
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /user/readallmessages:
+    post:
+      summary: Update Read Unread Status
+      description: Update Read Unread Status
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - PushNotification
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/addReceipt:
+    post:
+      summary: Add User Receipt
+      description: This end point is used to add user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptCreateRequest
+          in: body
+          description: receiptCreateRequest
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceipt'
+      tags:
+        - User Receipt
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserReceipt'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/updateReceipt:
+    put:
+      summary: Update User Receipt
+      description: This end point is used to update user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptCreateRequest
+          in: body
+          description: add receipt id in model for update
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceipt'
+      tags:
+        - User Receipt
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserReceipt'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/updateReceiptStatus:
+    put:
+      summary: Update User Receipt Status
+      description: This end point is used to update user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptid
+          in: query
+          description: add receipt id
+          required: true
+          type: integer
+        - name: status
+          in: query
+          description: add receipt status 0 => unread, 1=> read
+          required: true
+          type: string
+      tags:
+        - User Receipt
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserReceipt'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/deleteReceipt:
+    delete:
+      summary: Delete User Receipt
+      description: This end point is used to delete user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptid
+          in: query
+          description: Receipt id
+          required: true
+          type: string
+      tags:
+        - User Receipt
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/addReceiptv1:
+    post:
+      summary: Add User Receipt Receipt With Tax
+      description: This end point is used to add user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptCreateRequest
+          in: body
+          description: receiptCreateRequest
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceiptv1'
+      tags:
+        - User Receipt With Tax
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserReceiptv1'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/updateReceiptv1:
+    put:
+      summary: Update User Receipt
+      description: This end point is used to update user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptCreateRequest
+          in: body
+          description: add receipt id in model for update
+          required: true
+          schema:
+            $ref: '#/definitions/UserReceiptv1'
+      tags:
+        - User Receipt With Tax
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserReceiptv1'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /receipt/deleteReceiptv1:
+    delete:
+      summary: Delete User Receipt
+      description: This end point is used to delete user receipt.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: receiptid
+          in: query
+          description: Receipt id
+          required: true
+          type: string
+      tags:
+        - User Receipt With Tax
+      responses:
+        '200':
+          description: response ok
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userpaymentmethod/addPaymentMethodv1:
+    post:
+      summary: Add Payment Method
+      description: This endpoint is used to add user payment method.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: paymentMethodRequest
+          in: body
+          description: paymentMethodRequest
+          required: true
+          schema:
+            $ref: '#/definitions/PaymentMethod'
+      tags:
+        - User Payment Method
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/PaymentMethod'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userpaymentmethod/updatePaymentMethodv1:
+    put:
+      summary: Update Payment Method
+      description: This endpoint is used to update user payment method.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: paymentMethodRequest
+          in: body
+          description: paymentMethodRequest
+          required: true
+          schema:
+            $ref: '#/definitions/PaymentMethod'
+      tags:
+        - User Payment Method
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/PaymentMethod'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userpaymentmethod/deletePaymentMethodv1:
+    delete:
+      summary: Delete Payment Method
+      description: This endpoint is used to delete user payment method.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: id
+          in: query
+          type: integer
+          required: true
+          description: Payment Method ID
+      tags:
+        - User Payment Method
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/DeleteResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userpaymentmethod/getPaymentMethodv1:
+    get:
+      summary: Get Payment Methods
+      description: This endpoint is used to get all payment methods of  user.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Payment Method
+      responses:
+        '200':
+          description: will return response
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/PaymentMethod'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userexpensecategory/addExpenseCategoryv1:
+    post:
+      summary: Add Expense Category
+      description: This endpoint is used to add user expense category.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: expenseCategoryRequest
+          in: body
+          description: expenseCategoryRequest
+          required: true
+          schema:
+            $ref: '#/definitions/ExpenseCategory'
+      tags:
+        - User Expense Category
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/ExpenseCategory'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userexpensecategory/updateExpenseCategoryv1:
+    put:
+      summary: Update Expense Category
+      description: This endpoint is used to update user expense category.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: expenseCategoryRequest
+          in: body
+          description: expenseCategoryRequest
+          required: true
+          schema:
+            $ref: '#/definitions/ExpenseCategory'
+      tags:
+        - User Expense Category
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/ExpenseCategory'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userexpensecategory/deleteExpenseCategoryv1:
+    delete:
+      summary: Delete Expense Category
+      description: This endpoint is used to delete user expense category.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: id
+          in: query
+          type: integer
+          required: true
+          description: Expense Category ID
+      tags:
+        - User Expense Category
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/DeleteResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userexpensecategory/getExpenseCategoryv1:
+    get:
+      summary: Get Expense Categories
+      description: This endpoint is used to get all expense categories of user.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Expense Category
+      responses:
+        '200':
+          description: will return response
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/ExpenseCategory'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userstore/addStorev1:
+    post:
+      summary: Add Store
+      description: This endpoint is used to add user store.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: storeRequest
+          in: body
+          description: storeRequest
+          required: true
+          schema:
+            $ref: '#/definitions/UserStore'
+      tags:
+        - User Store
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserStore'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userstore/updateStorev1:
+    put:
+      summary: Update Store
+      description: This endpoint is used to update user store.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: storeRequest
+          in: body
+          description: storeRequest
+          required: true
+          schema:
+            $ref: '#/definitions/UserStore'
+      tags:
+        - User Store
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserStore'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userstore/deleteStorev1:
+    delete:
+      summary: Delete Store
+      description: This endpoint is used to delete user store.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: id
+          in: query
+          type: integer
+          required: true
+          description: Store ID
+      tags:
+        - User Store
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/DeleteResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userstore/getStorev1:
+    get:
+      summary: Get Stores
+      description: This endpoint is used to get all stores of user.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Store
+      responses:
+        '200':
+          description: will return response
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/UserStore'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /merchantmeta/searchStoreMetav1:
+    get:
+      summary: Search Store Meta
+      description: This endpoint is used to search merchant/store name from both tbl_store_map and tbl_user_store tables. It removes duplicate store names and returns unique results.
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: searchterm
+          in: query
+          type: string
+          required: true
+          description: Store name search term
+      tags:
+        - Merchant Meta
+      responses:
+        '200':
+          description: Successful response with store list
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/SearchStoreMetaResponse'
+        '400':
+          description: Search term missing
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: No store found
+          schema:
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized (invalid token)
+          schema:
+            $ref: '#/definitions/Error'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userfeedback/addFeedback:
+    post:
+      summary: Add User Feedback
+      description: >-
+        This end point is used to save the rating and message a user gives in the
+        "How is Categorizr working for you?" popup. The user is taken from the access
+        token. The web app shows the popup once, after the user's third saved receipt, and
+        keeps an answer on the device and retries it if this call fails. A user may send
+        feedback more than once; every answer is stored.
+        Errors are returned with HTTP 200 and an Error body, like the other end points
+        (for example code 010 "Session Token Invalid", or "Invalid rating" when rating is
+        not a whole number from 1 to 5).
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: feedbackRequest
+          in: body
+          description: The rating and message to save
+          required: true
+          schema:
+            $ref: '#/definitions/UserFeedbackRequest'
+      tags:
+        - User Feedback
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserFeedbackResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userfeedback/getFeedbackStatus:
+    get:
+      summary: Get User Feedback Status
+      description: >-
+        This end point tells whether the user has already given feedback, so the app does
+        not ask again on another device or browser. When submitted is false the app may
+        show the feedback popup (after the user's third saved receipt).
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Feedback
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserFeedbackStatus'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+definitions:
+  User:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: user id
+      fullName:
+        type: string
+        description: full name
+      firstName:
+        type: string
+        description: first name
+      lastName:
+        type: string
+        description: last name
+      userName:
+        type: string
+        description: user name of the user.
+      emailAddress:
+        type: string
+        description: email address
+      redirectionEmail:
+        type: string
+        description: email address
+      recoveryEmail:
+        type: string
+        description: recovery email address
+      recoveryPhone:
+        type: string
+        description: recovery phone
+      networkRequestStatus:
+        type: integer
+        enum:
+          - 0
+          - 1
+          - 2
+          - 3
+        description: 0 => noRequest,1 => pendingRequest,2 => requestSent,3=>inNetwork.
+      duplicate_eReciept_email:
+        type: string
+        description: duplicate eReciept email
+      is_recovery_email_verified:
+        type: integer
+        description: is verify recovery email
+      location:
+        type: string
+        description: user location
+      create_date:
+        type: integer
+        description: user creation date
+  CreateUserRequest:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: user id.
+      fullName:
+        type: string
+        description: Full Name of the user.
+      firstName:
+        type: string
+        description: First Name of the user.
+      lastName:
+        type: string
+        description: Last Name of the user.
+      emailAddress:
+        type: string
+        description: email address of the user.
+      redirectionEmail:
+        type: string
+        description: redirection email of the user.
+      userName:
+        type: string
+        description: user name of the user.
+      recoveryEmail:
+        type: string
+        description: recovery email address
+      recoveryPhone:
+        type: string
+        description: recovery phone
+      duplicate_eReciept_email:
+        type: string
+        description: duplicate eReciept email
+      password:
+        type: string
+        description: md5 password string.
+      location:
+        type: string
+        description: user location
+  LoginResponse:
+    type: object
+    properties:
+      authenticationToken:
+        type: string
+        description: authenticationToken. which needs to pass with every request
+      user:
+        $ref: '#/definitions/User'
+  ListAlert:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: notification id
+      fk_reference_id:
+        type: integer
+        description: refrence post id
+      pushMessage:
+        type: string
+        description: push message
+      isUnRead:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: 0 is equal to read, 1 is equal to unread.
+      creationTime:
+        type: integer
+        description: created date and time.
+      notificationType:
+        type: integer
+        enum:
+          - 0
+        description: 0 is none
+      User:
+        $ref: '#/definitions/User'
+  PendingRequestCount:
+    type: object
+    properties:
+      countPendingRequest:
+        type: integer
+        description: count Pending Request
+  UserReceipt:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: id
+      storeName:
+        type: string
+        description: store name
+      product_name:
+        type: string
+        description: product name
+      emailAttachment:
+        type: string
+        description: user email attachment.
+      purchasePrice:
+        type: string
+        description: purchase price
+      total_amount:
+        type: string
+        description: total amount
+      payment_category_type:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: payment category type
+      status:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: 0 => unread, 1=> read
+      paymentType:
+        type: string
+        description: payment type
+      last_4_digit_card:
+        type: string
+        description: last 4 digit card
+      card_issuer_name:
+        type: string
+        description: card issuer name
+      fk_original_receipt_id:
+        type: string
+        description: original receipt id
+      forward_to_user_id:
+        type: integer
+        description: forword users user id
+      fk_forward_from_receipt_id:
+        type: string
+        description: forward from receipt id
+      receipt_category:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: 0 => personal, 1=> public
+      product_date:
+        type: integer
+        description: product date
+      expense_type:
+        type: string
+        description: expense type
+      receipt_image:
+        type: string
+        description: receipt image
+      store_image:
+        type: string
+        description: store image
+      receipt_tag:
+        type: string
+        description: comma seprated tags
+      receipt_date:
+        type: string
+        format: date
+        description: 'receipt date, e.g. 2026-10-12, 0 if not set'
+      notes:
+        type: string
+        description: notes
+      receipt_forwarded:
+        type: string
+        description: is receipt forwarded 0 no 1 yes
+      create_date:
+        type: string
+        description: create_date
+  UserReceiptv1:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: id
+      storeName:
+        type: string
+        description: store name
+      product_name:
+        type: string
+        description: product name
+      emailAttachment:
+        type: string
+        description: user email attachment.
+      purchasePrice:
+        type: string
+        description: purchase price
+      total_amount:
+        type: string
+        description: total amount
+      payment_category_type:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: payment category type
+      status:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: 0 => unread, 1=> read
+      paymentType:
+        type: string
+        description: payment type
+      last_4_digit_card:
+        type: string
+        description: last 4 digit card
+      card_issuer_name:
+        type: string
+        description: card issuer name
+      fk_original_receipt_id:
+        type: string
+        description: original receipt id
+      fk_forward_from_receipt_id:
+        type: string
+        description: forward from receipt id
+      receipt_category:
+        type: integer
+        enum:
+          - 0
+          - 1
+        description: 0 => personal, 1=> public
+      product_date:
+        type: integer
+        description: product date
+      expense_type:
+        type: string
+        description: expense type
+      receipt_image:
+        type: string
+        description: receipt image
+      store_image:
+        type: string
+        description: store image
+      notes:
+        type: string
+        description: notes
+      receipt_forwarded:
+        type: string
+        description: is receipt forwarded 0 no 1 yes
+      receipt_tag:
+        type: string
+        description: comma seprated tags
+      receipt_date:
+        type: string
+        format: date
+        description: 'receipt date, e.g. 2026-10-12, 0 if not set'
+      create_date:
+        type: string
+        description: create_date
+      receipt_tax_values:
+        type: array
+        items:
+          $ref: '#/definitions/ReceiptTaxValue'
+  OriginalUser:
+    type: object
+    properties:
+      originalUsername:
+        type: string
+        description: original username
+  ReceiptTaxValue:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: id
+      fk_user_id:
+        type: integer
+        description: userid
+      fk_receipt_id:
+        type: integer
+        description: fk receipt id
+      fk_tax_id:
+        type: integer
+        description: fk_tax_id
+      tax_amount:
+        type: string
+        description: tax_amount
+      created:
+        type: integer
+        description: created
+      updated:
+        type: integer
+        description: updated
+  UserReceiptResponse:
+    type: array
+    items:
+      $ref: '#/definitions/UserReceipt'
+  uploadmedia:
+    type: object
+    properties:
+      fullImageUrl:
+        type: string
+        description: full image url
+  TaxResponse:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: id
+      fk_user_id:
+        type: integer
+        description: user id
+      tax_name:
+        type: string
+        description: tax_name
+      tax_rate:
+        type: string
+        description: tax_rate
+      tax_number:
+        type: string
+        description: tax_number
+      is_default_tax:
+        type: integer
+        description: 0- no,1-yes
+      is_tips:
+        type: integer
+        description: 0- no,1-yes
+      default_tax_order:
+        type: integer
+        description: default tax order
+      created:
+        type: integer
+        description: created date
+      udpated:
+        type: integer
+        description: updated date
+  CreateUserNetworkRequest:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: id
+      fk_user_id_1:
+        type: string
+        description: fk_user_id_1
+      fk_user_id_2:
+        type: string
+        description: fk_user_id_2
+      status:
+        type: string
+        enum:
+          - sent
+          - accepted
+          - declined
+        description: sent, accepted, declined
+      fk_user_id_1_user:
+        $ref: '#/definitions/User'
+      fk_user_id_2_user:
+        $ref: '#/definitions/User'
+      userinfo:
+        $ref: '#/definitions/User'
+  PaymentMethod:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: payment method id
+      fk_user_id:
+        type: integer
+        description: user id
+      icon_image:
+        type: string
+        description: payment icon image
+      card_number:
+        type: string
+        description: card number
+      card_type:
+        type: string
+        enum:
+          - "0"
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+          - "6"
+          - "7"
+          - "8"
+        description: |
+          0 => American Express  
+          1 => MasterCard  
+          2 => Visa  
+          3 => Debit Card  
+          4 => Discover  
+          5 => Diners Club  
+          6 => PayPal  
+          7 => Cash  
+          8 => Other
+      card_issuer_name:
+        type: string
+        description: card issuer name  
+      default_payment_category:
+        type: string
+        enum:
+          - "0"
+          - "1"
+          - "2"
+        description: |
+          0 => Personal  
+          1 => Bussiness  
+          2 => None
+      fk_payment_method_meta_id:
+        type: string
+        description: payment method meta id of meta table 
+      created:
+        type: integer
+        description: created timestamp
+      updated:
+        type: integer
+        description: updated timestamp
+  ExpenseCategory:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: expense category id
+      fk_user_id:
+        type: integer
+        description: user id
+      expense_category_name:
+        type: string
+        description: expense category name
+      created:
+        type: integer
+        description: created date
+      updated:
+        type: integer
+        description: updated date
+  UserStore:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: store id
+      fk_user_id:
+        type: integer
+        description: user id
+      store_name:
+        type: string
+        description: store name
+      store_image_url:
+        type: string
+        description: store image url
+      created:
+        type: integer
+        description: created date
+      updated:
+        type: integer
+        description: updated date
+  SearchStoreMetaResponse:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: Store ID
+      store_name:
+        type: string
+        description: Store name
+      logo_url:
+        type: string
+        description: Store logo URL
+      created:
+        type: string
+        description: Created timestamp
+      updated:
+        type: string
+        description: Updated timestamp
+      table:
+        type: string
+        description: Source table name (tbl_store_map or tbl_user_store)
+  DeleteResponse:
+    type: object
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+  Error:
+    type: object
+    properties:
+      code:
+        type: integer
+        format: int32
+      message:
+        type: string
+      fields:
+        type: string
+  UserFeedbackRequest:
+    type: object
+    required:
+      - rating
+    properties:
+      rating:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 5
+        description: Star rating, 1 (worst) to 5 (best)
+      ratingLabel:
+        type: string
+        enum:
+          - Bad
+          - Poor
+          - Okay
+          - Good
+          - Excellent
+        description: The word shown for the rating (1 Bad, 2 Poor, 3 Okay, 4 Good, 5 Excellent). Optional; the server can work it out from rating.
+      message:
+        type: string
+        maxLength: 500
+        description: Optional message from the user. Trimmed; longer text is cut to 500 characters.
+      receiptCount:
+        type: integer
+        format: int32
+        description: How many saved receipts the user had when they answered
+      platform:
+        type: string
+        enum:
+          - web
+          - ios
+          - android
+        description: Where the feedback was given
+      submittedAt:
+        type: integer
+        format: int64
+        description: When the user answered, in UNIX seconds on their device (the server also keeps its own time)
+  UserFeedbackResponse:
+    type: object
+    properties:
+      code:
+        type: string
+        description: '"0" when saved'
+      message:
+        type: string
+        description: For example "Feedback saved"
+      id:
+        type: integer
+        format: int64
+        description: Id of the saved feedback
+  UserFeedbackStatus:
+    type: object
+    properties:
+      submitted:
+        type: boolean
+        description: true if the user has already given feedback
+      rating:
+        type: integer
+        format: int32
+        description: The user's latest rating (only when submitted is true)
+      submittedAt:
+        type: integer
+        format: int64
+        description: When the latest feedback was saved, in UNIX seconds (only when submitted is true)

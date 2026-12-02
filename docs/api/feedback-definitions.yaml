@@ -1,0 +1,66 @@
+  UserFeedbackRequest:
+    type: object
+    required:
+      - rating
+    properties:
+      rating:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 5
+        description: Star rating, 1 (worst) to 5 (best)
+      ratingLabel:
+        type: string
+        enum:
+          - Bad
+          - Poor
+          - Okay
+          - Good
+          - Excellent
+        description: The word shown for the rating (1 Bad, 2 Poor, 3 Okay, 4 Good, 5 Excellent). Optional; the server can work it out from rating.
+      message:
+        type: string
+        maxLength: 500
+        description: Optional message from the user. Trimmed; longer text is cut to 500 characters.
+      receiptCount:
+        type: integer
+        format: int32
+        description: How many saved receipts the user had when they answered
+      platform:
+        type: string
+        enum:
+          - web
+          - ios
+          - android
+        description: Where the feedback was given
+      submittedAt:
+        type: integer
+        format: int64
+        description: When the user answered, in UNIX seconds on their device (the server also keeps its own time)
+  UserFeedbackResponse:
+    type: object
+    properties:
+      code:
+        type: string
+        description: '"0" when saved'
+      message:
+        type: string
+        description: For example "Feedback saved"
+      id:
+        type: integer
+        format: int64
+        description: Id of the saved feedback
+  UserFeedbackStatus:
+    type: object
+    properties:
+      submitted:
+        type: boolean
+        description: true if the user has already given feedback
+      rating:
+        type: integer
+        format: int32
+        description: The user's latest rating (only when submitted is true)
+      submittedAt:
+        type: integer
+        format: int64
+        description: When the latest feedback was saved, in UNIX seconds (only when submitted is true)

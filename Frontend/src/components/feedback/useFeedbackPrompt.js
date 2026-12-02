@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { flushFeedbackOutbox, submitFeedback } from "../../api/feedbackApi";
+import { flushFeedbackOutbox, getFeedbackSubmitted, submitFeedback } from "../../api/feedbackApi";
 import {
   buildFeedbackPayload,
   readFeedbackState,
@@ -41,10 +41,20 @@ export function useFeedbackPrompt({ getSavedCount }) {
     if (!shouldAskForFeedback({ savedCount, state })) return;
     countRef.current = savedCount;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setPreview(false);
-      setOpen(true);
-    }, SHOW_DELAY_MS);
+    const uid = userId();
+    // Ask the server first: if this user has already answered (maybe on another device) do not
+    // ask again. If the server cannot say, go by what this browser remembers.
+    getFeedbackSubmitted().then((submitted) => {
+      if (submitted === true) {
+        writeFeedbackState(localStorage, uid, { status: "submitted", at: Date.now(), fromServer: true });
+        return;
+      }
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        setPreview(false);
+        setOpen(true);
+      }, SHOW_DELAY_MS);
+    });
   }, [getSavedCount]);
 
   const close = useCallback(() => {

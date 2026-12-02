@@ -4,6 +4,7 @@ import {
   addToOutbox,
   buildFeedbackPayload,
   isAcceptedResponse,
+  readSubmittedFlag,
   readFeedbackState,
   readOutbox,
   removeFromOutbox,
@@ -64,4 +65,14 @@ test("backend error bodies are not mistaken for success", () => {
   assert.equal(isAcceptedResponse({ code: "1", message: "Feedback added successfully" }), true);
   assert.equal(isAcceptedResponse({ id: 5, rating: 4 }), true);
   assert.equal(isAcceptedResponse(null), true);
+});
+
+test("the status answer is read leniently, unknown stays unknown", () => {
+  assert.equal(readSubmittedFlag({ submitted: true, rating: 4 }), true);
+  assert.equal(readSubmittedFlag({ submitted: "1" }), true);
+  assert.equal(readSubmittedFlag({ submitted: false }), false);
+  assert.equal(readSubmittedFlag({ submitted: 0 }), false);
+  assert.equal(readSubmittedFlag({ code: "010", message: "Session Token Invalid" }), null);
+  assert.equal(readSubmittedFlag(null), null);
+  assert.equal(readSubmittedFlag("<html>"), null);
 });

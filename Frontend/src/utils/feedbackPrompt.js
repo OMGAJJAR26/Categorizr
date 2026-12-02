@@ -65,6 +65,16 @@ export function isAcceptedResponse(data) {
   return okCode || okMessage;
 }
 
+// What getFeedbackStatus says about the user: true / false, or null when the answer is
+// missing or unreadable (the app then falls back to what it remembers on this device).
+export function readSubmittedFlag(data) {
+  if (!data || typeof data !== "object") return null;
+  const v = data.submitted ?? data.isSubmitted;
+  if (v === true || v === 1 || v === "1" || v === "true") return true;
+  if (v === false || v === 0 || v === "0" || v === "false") return false;
+  return null;
+}
+
 // ── Answers that could not be sent yet (no connection, or the server said no) ───────────
 const OUTBOX_KEY = "feedback_outbox";
 const OUTBOX_CAP = 10;

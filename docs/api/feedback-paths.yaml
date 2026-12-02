@@ -1,0 +1,59 @@
+  /userfeedback/addFeedback:
+    post:
+      summary: Add User Feedback
+      description: >-
+        This end point is used to save the rating and message a user gives in the
+        "How is Categorizr working for you?" popup. The user is taken from the access
+        token. The web app shows the popup once, after the user's third saved receipt, and
+        keeps an answer on the device and retries it if this call fails. A user may send
+        feedback more than once; every answer is stored.
+        Errors are returned with HTTP 200 and an Error body, like the other end points
+        (for example code 010 "Session Token Invalid", or "Invalid rating" when rating is
+        not a whole number from 1 to 5).
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+        - name: feedbackRequest
+          in: body
+          description: The rating and message to save
+          required: true
+          schema:
+            $ref: '#/definitions/UserFeedbackRequest'
+      tags:
+        - User Feedback
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserFeedbackResponse'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'
+  /userfeedback/getFeedbackStatus:
+    get:
+      summary: Get User Feedback Status
+      description: >-
+        This end point tells whether the user has already given feedback, so the app does
+        not ask again on another device or browser. When submitted is false the app may
+        show the feedback popup (after the user's third saved receipt).
+      parameters:
+        - name: Accesstoken
+          in: header
+          type: string
+          required: true
+          description: User access token
+      tags:
+        - User Feedback
+      responses:
+        '200':
+          description: will return response
+          schema:
+            $ref: '#/definitions/UserFeedbackStatus'
+        default:
+          description: Unexpected error
+          schema:
+            $ref: '#/definitions/Error'

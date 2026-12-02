@@ -1,8 +1,15 @@
-import { addToOutbox, isAcceptedResponse, readOutbox, removeFromOutbox } from "../utils/feedbackPrompt";
+import {
+  addToOutbox,
+  isAcceptedResponse,
+  readOutbox,
+  readSubmittedFlag,
+  removeFromOutbox,
+} from "../utils/feedbackPrompt";
 
 // Talks to the (new) feedback endpoint: POST /api/userfeedback/addFeedback
 // See the API description in the project notes for the request and response.
 const ENDPOINT = "/api/userfeedback/addFeedback";
+const STATUS_ENDPOINT = "/api/userfeedback/getFeedbackStatus";
 
 // One attempt to send. Resolves true only if the server accepted it.
 async function postFeedback(payload) {
@@ -43,5 +50,24 @@ export async function flushFeedbackOutbox() {
   for (const payload of readOutbox(localStorage)) {
     if (await postFeedback(payload)) removeFromOutbox(localStorage, payload);
     else break; // still not working; stop and try next time
+  }
+}
+
+// Has this user already given feedback (on any device)? Resolves true or false, or null when
+// the server cannot say (end point missing, offline, an error reply): the caller then goes by
+// what this browser remembers.
+export async function getFeedbackSubmitted() {
+  const token = localStorage.getItem("token");
+  if (!token) return null;
+  try {
+    const res = await fetch(STATUS_ENDPOINT, { headers: { Accesstoken: token } });
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (!text) return null;
+    const data = JSON.parse(text);
+    if (!isAcceptedResponse(data)) return null; // an error body such as code 010
+    return readSubmittedFlag(data);
+  } catch {
+    return null;
   }
 }
