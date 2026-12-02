@@ -1,3 +1,4 @@
+import { trackEvent } from "../utils/analytics";
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { NODE_API_URL, proxyImageUrl, unproxyImageUrl } from "../api/Axios";
 import {
@@ -4395,6 +4396,7 @@ useEffect(() => {
         // Update local state only (no API call) - refreshData will fetch fresh data
         if (latestRec.id != null) {
           markReceiptQuickbooksLinked(latestRec.id);
+          trackEvent("quickbooks_receipt_synced");
           setSelectedReceipt((prev) =>
             prev ? { ...prev, quickbooksLinked: true } : prev
           );

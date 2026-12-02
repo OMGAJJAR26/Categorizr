@@ -78,6 +78,8 @@ import {
 } from "../utils/receiptDate";
 import { loadQbLinkedReceipts, saveQbLinkedReceipts, addQbLinkedReceipt } from "../utils/qbStorage";
 import { normalizeUserResponse } from "../utils/userUtils";
+import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
+import { trackEvent } from "../utils/analytics";
 
 const DataContext = createContext();
 const BASE_URL = "/api";
@@ -1671,8 +1673,9 @@ export const DataProvider = ({ children }) => {
         const storedQbIds = loadQbLinkedReceipts();
         const qbIdSet = new Set(storedQbIds.map((id) => id.toString()));
 
+        // Linked on this device, or marked as synced by the server (quickbooks_linked).
         receiptsWithIntegrations = formattedReceiptsDeduped.map((r) =>
-          qbIdSet.has(r.id?.toString())
+          qbIdSet.has(r.id?.toString()) || isServerQuickbooksLinked(r)
             ? { ...r, quickbooksLinked: true }
             : r
         );
@@ -2340,6 +2343,7 @@ setMerchantsWithImages(
     }
 
     if (deleteSuccess) {
+      trackEvent("receipt_deleted", { count: 1 });
       // API succeeded - remove from local state immediately
       const deletedReceipt = receipts.find(r => r.id === receiptId);
       const updatedReceipts = receipts.filter(r => r.id !== receiptId);
@@ -2442,6 +2446,7 @@ setMerchantsWithImages(
     );
     const deletedIds = results.filter((r) => r.ok).map((r) => r.id);
     if (deletedIds.length === 0) return { ok: 0, fail: ids.length };
+    trackEvent("receipt_deleted", { count: deletedIds.length });
 
     const deletedSet = new Set(deletedIds);
     const deletedReceipts = receipts.filter((r) => deletedSet.has(String(r.id)));
@@ -3312,6 +3317,8 @@ setMerchantsWithImages(
 
       if (!success) {
         console.warn("All update endpoints failed. Updated locally only.");
+      } else {
+        trackEvent("receipt_updated");
       }
       return true;
     } catch (error) {

@@ -24,3 +24,9 @@ Create the table with `tbl_user_feedback.sql`.
   same answer can arrive more than once if the first reply was lost. Use `submittedAt` to ignore a repeat
   from the same user if that matters.
 - Errors use HTTP 200 and the usual `Error` body, for example code 010 "Session Token Invalid".
+
+## QuickBooks flag on receipts (for the mobile badge)
+`categorizerswagger.yaml` also adds a read-only `quickbooks_linked` ("0" / "1") property to the
+`UserReceipt` and `UserReceiptv1` definitions. Return it from every end point that returns receipts. It is
+`1` when `tbl_quickbooks_linked_receipt` has a row for that `fk_user_id` and `fk_receipt_id`.
+If the live swagger has changed, add `quickbooks-linked-property.yaml` to those two definitions instead.

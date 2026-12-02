@@ -1,3 +1,4 @@
+import { trackEvent } from "../utils/analytics";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { normalizeSelectedTags } from "../utils/tagStatusGroups";
 
@@ -101,6 +102,7 @@ export const useReceiptFilters = () => {
   }, [searchTerm]);
 
   const updateFilter = useCallback((filterType, value, additionalData = null) => {
+    trackEvent("filter_applied", { filter: String(filterType) });
     
     setFilters(prev => {
       const newFilters = { ...prev };

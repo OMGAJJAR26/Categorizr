@@ -10,7 +10,7 @@ const SLOP_PX = 8; // moving more than this first means "swipe", not "press and 
 //
 // `onLift(true | false)` tells the row a card is being moved (so it can scroll along),
 // and `onMove(delta)` is the keyboard way: Alt + arrow keys.
-const ReorderableCard = ({ id, className = "", children, onLift, onMove }) => {
+const ReorderableCard = ({ id, className = "", children, onLift, onMove, onDrop }) => {
   const controls = useDragControls();
   const [lifted, setLifted] = useState(false);
   const press = useRef(null);
@@ -92,7 +92,10 @@ const ReorderableCard = ({ id, className = "", children, onLift, onMove }) => {
         if (press.current || lifted) e.preventDefault();
       }}
       onKeyDownCapture={onKeyDownCapture}
-      onDragEnd={drop}
+      onDragEnd={() => {
+        drop();
+        onDrop?.(id);
+      }}
       whileDrag={{ scale: 1.03, zIndex: 30, boxShadow: "0 22px 44px rgba(20,32,63,0.28)" }}
       transition={{ type: "spring", stiffness: 520, damping: 38 }}
       style={{ position: "relative", touchAction: "none" }}

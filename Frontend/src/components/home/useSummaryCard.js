@@ -9,6 +9,7 @@ import {
   shortPeriodLabel,
 } from "../../utils/periodStats";
 import { classifySwipe } from "../../utils/swipeGesture";
+import { trackEvent } from "../../utils/analytics";
 
 // State and gestures shared by every summary card (merchant, payment method, expense
 // category, tax type):
@@ -49,6 +50,7 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
   const drag = useRef(null);
 
   const toggleYoy = () => {
+    trackEvent("card_yoy_toggled", { card: cardId || noun, on: !showYoy });
     setShowYoy((on) => {
       if (cardId) {
         try {
@@ -90,6 +92,7 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
   };
   const chooseKind = (nextKind) => {
     if (nextKind === kind) return;
+    trackEvent("card_period_changed", { card: cardId || noun, period: nextKind });
     setDir({ x: 0, y: 0 });
     setKind(nextKind);
     setOffset(0); // a new unit starts from "now"

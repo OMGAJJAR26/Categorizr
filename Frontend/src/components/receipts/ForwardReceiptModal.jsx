@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { trackEvent } from "../../utils/analytics";
 import { X, Loader2, Network, Send, Search } from "lucide-react";
 import {
   getMyNetwork,
@@ -100,6 +101,7 @@ const ForwardReceiptModal = ({ receipt, onClose, onSuccess }) => {
     );
 
     if (result.ok) {
+      trackEvent("receipt_forwarded");
       // Close the modal first; the parent (ReceiptDetail) shows the success toast
       // so we don't show a duplicate green banner here.
       try {

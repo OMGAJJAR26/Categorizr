@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { trackEvent } from "../../utils/analytics";
 import { formatTaxRate, taxTypeDedupKey, taxTypesMatch, getSplitReceiptMissingMessages, getDuplicateReceiptValidationMessage } from "../../utils/receiptFormatters";
 import {
   parseDateInputToUnix,
@@ -3208,6 +3209,8 @@ const handleFieldChange = (field, value) => {
           "No onReceiptAdded callback - parent should handle data refresh",
         );
       }
+
+      trackEvent("receipt_created", { has_image: !!uploadedImageUrl });
 
       // Clear transient media/upload state before closing.
       resetReceiptMediaState();

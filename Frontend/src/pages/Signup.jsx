@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Toast from "../components/Toast";
 import SimpleAlertModal from "../components/SimpleAlertModal";
 import AuthPageLayout from "../components/auth/AuthPageLayout";
+import { setAnalyticsUser, trackEvent } from "../utils/analytics";
 import {
   AuthFormCard,
   AuthPrimaryButton,
@@ -165,6 +166,8 @@ const Signup = () => {
               localStorage.setItem("fk_user_id", resolvedId);
             }
             localStorage.removeItem("cat_confirmEmailPopupTs");
+            setAnalyticsUser(resolvedId);
+            trackEvent("sign_up");
 
             try {
               const deviceParams = new URLSearchParams({

@@ -8,6 +8,7 @@ import LogoutConfirmationDialog from "./LogoutConfirmationDialog";
 import Flag from "./Flag";
 import { clearAuthLocalStorage } from "../utils/authStorage";
 import { MARKETING_SITE_URL } from "../utils/siteUrls";
+import { setAnalyticsUser, trackEvent } from "../utils/analytics";
 
 const Header = () => {
   const navigate = useNavigate();
@@ -28,6 +29,8 @@ const Header = () => {
   // way; only the destination differs.
   const endSession = () => {
     setShowProfileMenu(false);
+    trackEvent("logout");
+    setAnalyticsUser(null);
     clearAllData();
     clearAuthLocalStorage();
   };

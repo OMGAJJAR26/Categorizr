@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { useReceiptAnalytics } from "./useReceiptAnalytics";
 import { NODE_API_URL } from "../api/Axios";
+import { trackEvent } from "../utils/analytics";
 
 const STORAGE_KEY = "chat_history";
 const MAX_MESSAGES = 50;
@@ -179,6 +180,7 @@ export const useChatAssistant = () => {
 
     setIsLoading(true);
     setError(null);
+    trackEvent("chat_message_sent");
 
     // Add user message
     addMessage("user", userMessage);

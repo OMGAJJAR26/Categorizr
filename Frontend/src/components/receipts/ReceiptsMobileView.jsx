@@ -7,6 +7,7 @@ import { receiptDescription } from "../../utils/receiptTextFields";
 import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import { isReceiptUnread } from "../../utils/receiptReadState";
 import RowSelectCheckbox from "./RowSelectCheckbox";
+import ReceiptBadges from "../ReceiptBadges";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
 
 const ReceiptsMobileView = ({
@@ -68,26 +69,7 @@ const ReceiptsMobileView = ({
   return (
     <>
     <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${isToBeVerified ? 'border-slate-400 border-2 bg-slate-50' : isNewForwarded ? 'border-blue-500 border-2 bg-blue-50/30' : 'border-gray-200'}`}>
-      {isToBeVerified && (
-        <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          Needs Review
-        </span>
-      )}
-      {isNewForwarded && (
-        <span className="self-start bg-blue-50 text-blue-600 text-xs font-bold px-2 py-1 rounded-full border border-blue-400 uppercase tracking-wide">
-          New
-        </span>
-      )}
-      {(receipt.badgeStatus === "both" || receipt.badgeStatus === "forwarded") && (
-        <span className="self-start bg-white text-green-500 text-xs font-semibold px-2 py-1 rounded-full border border-green-500">
-          Forwarded
-        </span>
-      )}
-      {(receipt.badgeStatus === "both" || receipt.badgeStatus === "received") && (
-        <span className="self-start bg-white text-blue-500 text-xs font-semibold px-2 py-1 rounded-full border border-blue-500">
-          Received
-        </span>
-      )}
+      <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} className="" />
       <div className={`flex justify-between items-center ${isUnread ? 'text-gray-400' : 'text-gray-800'}`}>
         <div className="flex items-center gap-2.5">
           <RowSelectCheckbox selectionMode={selectionMode} isSelected={isSelected} onToggleSelect={onToggleSelect} />
@@ -164,14 +146,6 @@ const ReceiptsMobileView = ({
           );
         })()}
       </div>
-      
-      {receipt.quickbooksLinked && (
-        <div className="mt-1">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-emerald-500 text-emerald-600 text-[11px] font-semibold">
-            Connected to QuickBooks
-          </span>
-        </div>
-      )}
       
       <div className="flex justify-end items-center gap-2">
         <button

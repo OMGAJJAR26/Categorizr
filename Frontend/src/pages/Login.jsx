@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthPageLayout from "../components/auth/AuthPageLayout";
+import { setAnalyticsUser, trackEvent } from "../utils/analytics";
 import {
   AuthFormCard,
   AuthPrimaryButton,
@@ -94,11 +95,14 @@ const Login = () => {
           headers: { "Content-Type": "application/json", Accesstoken: data.authenticationToken },
         }).catch(() => {});
         if (isDifferentUser) {
+          trackEvent("login");
           // Hard reload so every in-memory cache and localStorage-seeded state
           // re-initializes clean for the new user (no stale prior-user data).
           window.location.replace("/homepage");
           return;
         }
+        setAnalyticsUser(newId || data.id);
+        trackEvent("login");
         // Load user + receipts before navigating so header/receipts render immediately
         await refreshDataAfterAuth();
         navigate("/homepage", { replace: true });

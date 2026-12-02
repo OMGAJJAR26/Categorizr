@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushFeedbackOutbox, getFeedbackSubmitted, submitFeedback } from "../../api/feedbackApi";
+import { trackEvent } from "../../utils/analytics";
 import {
   buildFeedbackPayload,
   readFeedbackState,
@@ -53,6 +54,7 @@ export function useFeedbackPrompt({ getSavedCount }) {
       timer.current = setTimeout(() => {
         setPreview(false);
         setOpen(true);
+        trackEvent("feedback_popup_shown", { receipts: savedCount });
       }, SHOW_DELAY_MS);
     });
   }, [getSavedCount]);
@@ -63,6 +65,7 @@ export function useFeedbackPrompt({ getSavedCount }) {
       const state = readFeedbackState(localStorage, userId());
       // Closing without answering counts as "not now" and is not asked again.
       if (!state || state.status !== "submitted") {
+        trackEvent("feedback_dismissed");
         writeFeedbackState(localStorage, userId(), { status: "dismissed", at: Date.now() });
       }
     }
@@ -72,6 +75,7 @@ export function useFeedbackPrompt({ getSavedCount }) {
     async ({ rating, message }) => {
       if (preview) return;
       const payload = buildFeedbackPayload({ rating, message, receiptCount: countRef.current || getSavedCount() });
+      trackEvent("feedback_submitted", { rating, has_message: !!String(message || "").trim() });
       writeFeedbackState(localStorage, userId(), { status: "submitted", rating, at: Date.now() });
       await submitFeedback(payload);
     },

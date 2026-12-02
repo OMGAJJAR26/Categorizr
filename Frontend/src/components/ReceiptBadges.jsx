@@ -1,12 +1,27 @@
+import { RefreshCw } from "lucide-react";
+import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
 
-const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false }) => {
+// The green "QuickBooks" badge (same look as on the mobile apps).
+export const QuickBooksBadge = ({ className = "" }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 rounded-full bg-[#2ca01c] px-2.5 py-1 text-xs font-bold leading-none text-white ${className}`}
+    title="Synced with QuickBooks"
+  >
+    QuickBooks
+    <RefreshCw size={12} strokeWidth={3} aria-hidden="true" />
+  </span>
+);
+
+// The badges on a receipt, left to right: Needs Review, New, Forwarded, Received and then
+// QuickBooks, which is always last (to the right of Forwarded / Received when those show).
+const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false, className = "mb-2" }) => {
   const status = receipt.badgeStatus;
-  const isQuickbooksLinked = receipt.quickbooksLinked;
+  const isQuickbooksLinked = !!receipt.quickbooksLinked || isServerQuickbooksLinked(receipt);
 
   if (!status && !isQuickbooksLinked && !isToBeVerified && !isNewForwarded) return null;
 
   return (
-    <div className="flex gap-1 mb-2 flex-wrap">
+    <div className={`flex gap-1 flex-wrap items-center ${className}`}>
       {isToBeVerified && (
         <span className="bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
           Needs Review
@@ -27,12 +42,7 @@ const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false
           Received
         </span>
       )}
-      {isQuickbooksLinked && (
-        <span className="bg-white text-emerald-600 text-xs font-semibold px-2 py-1 rounded-full border border-emerald-500 flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>QuickBooks</span>
-        </span>
-      )}
+      {isQuickbooksLinked && <QuickBooksBadge />}
     </div>
   );
 };

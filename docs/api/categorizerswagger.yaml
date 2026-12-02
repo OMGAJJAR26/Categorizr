@@ -1786,6 +1786,15 @@ definitions:
       receipt_forwarded:
         type: string
         description: is receipt forwarded 0 no 1 yes
+      quickbooks_linked:
+        type: string
+        enum:
+          - '0'
+          - '1'
+        description: >-
+          is the receipt synced to QuickBooks 0 no 1 yes. Read-only: it is set when the user syncs a
+          receipt from the web app (the web app records that in tbl_quickbooks_linked_receipt, which
+          has fk_user_id and fk_receipt_id) and is returned so the mobile apps can show the QuickBooks badge.
       create_date:
         type: string
         description: create_date
@@ -1861,6 +1870,15 @@ definitions:
       receipt_forwarded:
         type: string
         description: is receipt forwarded 0 no 1 yes
+      quickbooks_linked:
+        type: string
+        enum:
+          - '0'
+          - '1'
+        description: >-
+          is the receipt synced to QuickBooks 0 no 1 yes. Read-only: it is set when the user syncs a
+          receipt from the web app (the web app records that in tbl_quickbooks_linked_receipt, which
+          has fk_user_id and fk_receipt_id) and is returned so the mobile apps can show the QuickBooks badge.
       receipt_tag:
         type: string
         description: comma seprated tags

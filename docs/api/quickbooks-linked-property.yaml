@@ -1,0 +1,12 @@
+# Add this property to BOTH the UserReceipt and UserReceiptv1 definitions (next to receipt_forwarded)
+# in categorizerswagger.yaml, and return it from every end point that returns receipts
+# (getreceiptfromdatev1, getreceiptfromdate, getuserreceipt, getreceipthistory, getunreaduserreceipt).
+      quickbooks_linked:
+        type: string
+        enum:
+          - '0'
+          - '1'
+        description: >-
+          is the receipt synced to QuickBooks 0 no 1 yes. Read-only: it is set when the user syncs a
+          receipt from the web app (recorded in tbl_quickbooks_linked_receipt, which has fk_user_id and
+          fk_receipt_id) and is returned so the mobile apps can show the QuickBooks badge.

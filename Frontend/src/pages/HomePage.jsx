@@ -6,6 +6,8 @@ import { useCurrency } from "../context/CurrencyContext";
 import { useData } from "../context/DataContext";
 import HomeSkeleton from "../components/skeleton/HomeSkeleton";
 import HomeCards from "../components/home/HomeCards";
+import GmailConnectBanner from "../components/GmailConnectBanner";
+import { trackEvent } from "../utils/analytics";
 import FeedbackModal from "../components/feedback/FeedbackModal";
 import { useFeedbackPrompt } from "../components/feedback/useFeedbackPrompt";
 import { Search, Plus, Link, ListChecks, Check } from "lucide-react";
@@ -254,6 +256,28 @@ const HomePage = () => {
         message: messages[reason] || "QuickBooks connection failed. Please try again.",
         type: "error",
       });
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  // Back from Google after connecting Gmail (read-only): ?gmail=connected or ?gmail=error&reason=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const gmail = params.get("gmail");
+    if (gmail === "connected") {
+      trackEvent("gmail_connected");
+      setToast({ isVisible: true, message: "Gmail connected. We'll start looking for your eReceipts.", type: "success" });
+      setShowIntegrationsModal(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (gmail === "error") {
+      const reason = params.get("reason");
+      const messages = {
+        access_denied: "Gmail was not connected because access was not allowed.",
+        missing_user: "We could not identify your Categorizr account. Log in again, then reconnect Gmail.",
+        config: "Gmail is not set up on the server yet.",
+      };
+      trackEvent("gmail_connect_failed", { reason: reason || "unknown" });
+      setToast({ isVisible: true, message: messages[reason] || "Gmail could not be connected. Please try again.", type: "error" });
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
@@ -619,6 +643,7 @@ const HomePage = () => {
   const handleMultiScan = async (files) => {
     const list = Array.from(files || []).slice(0, 5);
     if (list.length === 0) return;
+    trackEvent("receipt_scan_started", { count: list.length });
     // Remember how many drafts exist now; the visible skeletons = pending − drafts that
     // have since appeared, so a skeleton is only removed once its real draft shows up.
     // This keeps the Draft section's row count constant (no disappear/reappear).
@@ -984,6 +1009,7 @@ const HomePage = () => {
     if (receiptId == null) return;
     const next = markReceiptQuickbooksLinked(receiptId);
     setLinkedQuickbooksReceiptIds(next);
+    trackEvent("quickbooks_receipt_synced");
   };
 
   const handleLinkToQuickBooks = async (receipt) => {
@@ -1320,6 +1346,7 @@ const HomePage = () => {
       ) : (
         <>
           <HomeCards receipts={filteredReceipts} hasAnyReceipts={!isEmpty} />
+          <GmailConnectBanner onConnect={() => setShowIntegrationsModal(true)} />
 
           <div className="home-main-card">
             {!isEmpty && (

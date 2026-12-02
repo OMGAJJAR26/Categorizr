@@ -1,3 +1,4 @@
+import { trackEvent } from "../utils/analytics";
 import { useState, useCallback, useEffect, useRef } from "react";
 
 const SORT_STORAGE_KEY = 'receiptSortConfig';
@@ -42,6 +43,7 @@ export const useReceiptSorting = () => {
   }, [sortConfig]);
 
   const updateSort = useCallback((type, value) => {
+    trackEvent("sort_applied", { sort: String(type) });
     setSortConfig(prev => {
       const newConfig = { order: null, date: null, amount: null };
       newConfig[type] = value;

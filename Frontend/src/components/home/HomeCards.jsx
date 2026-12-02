@@ -11,6 +11,7 @@ import {
   taxDimension,
 } from "../../utils/periodStats";
 import { normalizeMerchantKey } from "../../utils/merchantListUtils";
+import { trackEvent } from "../../utils/analytics";
 import { mergeVisibleOrder, moveWithin, normalizeOrder, sameOrder } from "../../utils/cardOrder";
 import ExpenseTypeCard from "./ExpenseTypeCard";
 import ReorderableCard from "./ReorderableCard";
@@ -179,13 +180,16 @@ const HomeCards = ({ receipts, hasAnyReceipts }) => {
       /* storage unavailable: still applies for this visit */
     }
   };
-  const toggleCard = (id) =>
+  const toggleCard = (id) => {
+    trackEvent("cards_menu_changed", { card: id, visible: !visible[id] });
     setVisible((v) => {
       const next = { ...v, [id]: !v[id] };
       persist(next);
       return next;
     });
+  };
   const setAll = (on) => {
+    trackEvent("cards_menu_changed", { card: "all", visible: on });
     const next = Object.fromEntries(CARD_LIST.map((c) => [c.id, on]));
     persist(next);
     setVisible(next);
@@ -345,7 +349,10 @@ const HomeCards = ({ receipts, hasAnyReceipts }) => {
           onChange={toggleCard}
           onAll={setAll}
           orderChanged={!sameOrder(order, DEFAULT_ORDER)}
-          onResetOrder={() => commitOrder(DEFAULT_ORDER)}
+          onResetOrder={() => {
+            trackEvent("cards_order_reset");
+            commitOrder(DEFAULT_ORDER);
+          }}
         />
       </div>
 
@@ -370,6 +377,7 @@ const HomeCards = ({ receipts, hasAnyReceipts }) => {
                 id={c.id}
                 onLift={setLifting}
                 onMove={moveCard}
+                onDrop={(id) => trackEvent("cards_reordered", { card: id })}
                 className="min-w-0 md:w-[380px] md:shrink-0"
               >
                 {c.node}

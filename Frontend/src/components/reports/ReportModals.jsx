@@ -4,6 +4,7 @@ import { collectReceiptMediaUrls } from "../../utils/mediaUrlUtils";
 import { getPaymentDisplay as getReportPaymentDisplay } from "../../utils/reportGenerators";
 import { matchesTaxTypes } from "../../utils/receiptFilters";
 import { downloadHtmlPdf, renderHtmlToPdfBlob } from "../../utils/htmlToPdf";
+import { trackEvent } from "../../utils/analytics";
 
 // Format a receipt's product_date the same way the report tables do: UTC calendar day
 // (never one day earlier in timezones behind UTC), or "No Date" when undated.
@@ -127,6 +128,7 @@ const ReportModals = ({
 
       const fileName = `${reportType}-report-${new Date().toISOString().split("T")[0]}.csv`;
       XLSX.writeFile(wb, fileName, { bookType: "csv" });
+      trackEvent("report_generated", { report_type: reportType, format: "csv" });
       setShowReportModal(false);
     } catch (error) {
       console.error("Error generating CSV:", error);
@@ -191,6 +193,7 @@ const ReportModals = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
+      trackEvent("report_generated", { report_type: reportType, format: "zip" });
       setShowReportModal(false);
     } catch (error) {
       console.error("Error generating ZIP:", error);
@@ -419,6 +422,7 @@ const ReportModals = ({
         });
       }
       
+      trackEvent("report_generated", { report_type: reportType, format });
       setShowReportModal(false);
     } catch (error) {
       console.error("Error generating report:", error);

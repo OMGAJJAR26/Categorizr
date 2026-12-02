@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
+import { Mail } from "lucide-react";
 import { NODE_API_URL } from "../api/Axios";
 import SimpleAlertModal from "./SimpleAlertModal";
 import { getFkUserId, clearQbLinkedReceipts } from "../utils/qbStorage";
+import { trackEvent } from "../utils/analytics";
+import { disconnectGmail, getGmailStatus, gmailConnectUrl } from "../api/gmailApi";
+
+const PRIVACY_URL = "https://categorizr.com/privacy-policy/";
 
 const SAGE_APP_URL = "https://www.sageone.com/";
 const XERO_APP_URL = "https://go.xero.com/";
@@ -75,6 +80,10 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
   const [quickbooksRealmId, setQuickbooksRealmId] = useState(null);
   const [quickbooksAppUrl, setQuickbooksAppUrl] = useState(QB_SANDBOX_OPEN_URL);
   const [quickbooksLoading, setQuickbooksLoading] = useState(false);
+  // Gmail (read-only) for finding eReceipts. `available` is false until the backend answers.
+  const [gmail, setGmail] = useState({ available: false, connected: false, email: "", lastScanAt: null });
+  const [gmailLoading, setGmailLoading] = useState(false);
+  const [gmailConsent, setGmailConsent] = useState(false);
   const [xeroConnected, setXeroConnected] = useState(false);
   const [xeroLoading, setXeroLoading] = useState(false);
 
@@ -123,6 +132,45 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     fetchXeroStatus();
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    let alive = true;
+    setGmailLoading(true);
+    setGmailConsent(false);
+    getGmailStatus().then((status) => {
+      if (!alive) return;
+      setGmail(status);
+      setGmailLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  const handleGmailContinue = () => {
+    if (!getFkUserId()) {
+      setAlertMsg("Please log in again before connecting Gmail.");
+      return;
+    }
+    trackEvent("gmail_connect_started");
+    window.location.href = gmailConnectUrl(); // Google asks for read-only access, then returns here
+  };
+
+  const handleGmailDisconnect = async () => {
+    if (!window.confirm("Disconnect Gmail? Categorizr will stop looking for receipts in your inbox. Receipts already added stay in your account.")) {
+      return;
+    }
+    setGmailLoading(true);
+    const result = await disconnectGmail();
+    setGmailLoading(false);
+    if (result.ok) {
+      trackEvent("integration_disconnected", { provider: "gmail" });
+      setGmail((g) => ({ ...g, connected: false, email: "", lastScanAt: null }));
+    } else {
+      setAlertMsg(result.error);
+    }
+  };
+
   const handleConnect = (provider) => {
     if (!provider.connectable) return;
     if (provider.id === "quickbooks" && !getFkUserId()) {
@@ -130,6 +178,7 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
       return;
     }
     const url = getConnectUrl(provider.id);
+    trackEvent("integration_connect_clicked", { provider: provider.id });
       if (url && url !== "#") {
       // For OAuth-based integrations (QuickBooks, Xero, FreshBooks), redirect
       // the current tab so that the callback returns to the same Categorizr tab.
@@ -177,6 +226,7 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
       const data = await res.json();
       
       if (data.success) {
+        trackEvent("integration_disconnected", { provider: "quickbooks" });
         setQuickbooksConnected(false);
         setQuickbooksRealmId(null);
         clearQbLinkedReceipts();
@@ -221,6 +271,95 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
             </svg>
           </button>
           <h2 className="text-2xl font-semibold text-slate-900">Integrations</h2>
+        </div>
+
+        {/* Email receipts: Gmail, read-only */}
+        <div className="px-4 pb-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Email Receipts</p>
+        </div>
+        <div className="px-4 pb-4">
+          <div className="flex flex-col gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 text-left">
+                <span aria-hidden="true" className="shrink-0 w-9 h-9 rounded-full bg-red-50 text-red-600 inline-flex items-center justify-center">
+                  <Mail size={18} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Gmail</p>
+                  <p className="text-xs text-gray-500">Find eReceipts in your inbox automatically.</p>
+                </div>
+              </div>
+              {gmailLoading ? (
+                <span className="text-xs text-gray-400">Checking...</span>
+              ) : !gmail.available ? (
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500 whitespace-nowrap">Coming soon</span>
+              ) : gmail.connected ? (
+                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Connected</span>
+              ) : null}
+            </div>
+
+            {gmail.available && gmail.connected && (
+              <>
+                <p className="text-xs text-slate-600">
+                  Connected as <strong className="font-semibold text-slate-800 break-all">{gmail.email || "your Gmail account"}</strong>
+                  {gmail.lastScanAt ? ` · last checked ${new Date(gmail.lastScanAt * 1000).toLocaleDateString()}` : ""}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleGmailDisconnect}
+                  disabled={gmailLoading}
+                  className="w-full rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  Disconnect Gmail
+                </button>
+              </>
+            )}
+
+            {gmail.available && !gmail.connected && !gmailConsent && (
+              <button
+                type="button"
+                onClick={() => {
+                  trackEvent("gmail_connect_clicked");
+                  setGmailConsent(true);
+                }}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-gray-50"
+              >
+                Connect Gmail
+              </button>
+            )}
+
+            {gmail.available && !gmail.connected && gmailConsent && (
+              <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+                <p className="mb-2 font-semibold text-slate-800">Before you continue</p>
+                <ul className="list-disc space-y-1 pl-4">
+                  <li><strong>Read-only.</strong> Categorizr can read your email to find receipts. It can never send, delete or change anything in your Gmail.</li>
+                  <li><strong>Only receipts are kept.</strong> We add the receipts we find to your account; the rest of your email is not stored.</li>
+                  <li><strong>You're in control.</strong> Disconnect any time here, or remove access in your Google Account settings.</li>
+                </ul>
+                <p className="mt-2">
+                  <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline">
+                    Read our Privacy Policy
+                  </a>
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGmailConsent(false)}
+                    className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGmailContinue}
+                    className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                  >
+                    Continue to Google
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Section label */}
