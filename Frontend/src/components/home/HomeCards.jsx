@@ -283,10 +283,11 @@ const HomeCards = ({ receipts, hasAnyReceipts }) => {
   const measure = useCallback(() => {
     const el = strip.current;
     if (!el) return;
-    setMore({
-      left: el.scrollLeft > 4,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-    });
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    // Only change the state when something changed. This runs after every render, so
+    // always setting a new object here would re-render forever (and freeze navigation).
+    setMore((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
   }, []);
   useEffect(() => {
     const el = strip.current;
