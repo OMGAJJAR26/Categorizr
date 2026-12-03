@@ -24,6 +24,7 @@ const AddReceiptModal = lazyWithReload(() => import("../components/receipts/AddR
 import DeleteConfirmationDialog from "../components/receipts/DeleteConfirmationDialog";
 import ReceiptScanSkeleton from "../components/receipts/ReceiptScanSkeleton";
 import ReceiptsEmptyState from "../components/receipts/ReceiptsEmptyState";
+import Confetti from "../components/Confetti";
 import BulkActionBar from "../components/receipts/BulkActionBar";
 import Toast from "../components/Toast";
 import IntegrationsModal from "../components/IntegrationsModal";
@@ -1334,9 +1335,25 @@ const HomePage = () => {
   // Adding a receipt (or removing them all) flips this automatically.
   const isEmpty = receipts.length === 0 && pendingScanCount === 0;
 
+  // Confetti when the user adds their first receipt. It is armed only once the user
+  // starts adding (Add Receipt open, or a scan running) while the account has no
+  // receipts, so it never fires just because the list finished loading after login.
+  const confettiArmedRef = useRef(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  useEffect(() => {
+    if (loading) return;
+    if (receipts.length === 0) {
+      if (showAddReceiptModal || pendingScanCount > 0) confettiArmedRef.current = true;
+    } else if (confettiArmedRef.current) {
+      confettiArmedRef.current = false;
+      setShowConfetti(true);
+    }
+  }, [loading, receipts.length, showAddReceiptModal, pendingScanCount]);
+
   return (
     <div className="home-page">
       <Header />
+      {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
 
       {loading ? (
         <HomeSkeleton />
