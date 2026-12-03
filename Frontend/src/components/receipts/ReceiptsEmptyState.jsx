@@ -5,8 +5,7 @@ import receiptIllustration from "../../assets/empty-state-illustration.png";
 /**
  * Empty state for the Receipts page — shown only when the user has zero receipts.
  * Search, filters and the list toolbar are hidden by the parent in this state.
- * Layout and copy follow the iOS empty state; on the WebApp receipts are uploaded
- * (not photographed), so the copy says "Upload" / "Click" rather than "Snap" / "Tap".
+ * Layout and copy match the iOS empty state word for word (requested by the client).
  */
 const ReceiptsEmptyState = ({ onUpload }) => {
   return (
@@ -24,13 +23,13 @@ const ReceiptsEmptyState = ({ onUpload }) => {
         No receipts yet
       </h3>
       <p className="mt-2 max-w-sm text-sm sm:text-base text-gray-500 leading-relaxed">
-        Upload a receipt and we&rsquo;ll{" "}
+        Snap a photo and we&rsquo;ll{" "}
         <span className="font-semibold text-green-600">auto-extract</span>{" "}
         dates, merchants and totals.
       </p>
 
       <p className="mt-6 max-w-sm text-sm text-gray-600">
-        Click here to upload your first receipt &ndash; it only takes{" "}
+        Tap here to scan your first receipt &ndash; it only takes{" "}
         <em className="whitespace-nowrap">5 seconds</em>
       </p>
 
