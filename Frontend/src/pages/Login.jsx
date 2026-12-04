@@ -21,6 +21,13 @@ import { useData } from "../context/DataContext";
 import { clearLocalDataForUserSwitch } from "../utils/authStorage";
 import ForgotPasswordModal from "./ForgotPasswordModel";
 import ForgotUsernameModal from "./ForgotUsernameModel";
+import {
+  applyRememberChoice,
+  getRememberedUsername,
+  isIdleExpired,
+  markActivity,
+  setKeepSignedIn,
+} from "../utils/sessionPolicy";
 
 const Login = () => {
   // Combined server-side auth error, shown as a single red banner at the top of
@@ -32,10 +39,13 @@ const Login = () => {
   const navigate = useNavigate();
   const { setLoading } = useLoader();
   const { refreshDataAfterAuth } = useData();
+  // "Remember me": the username/email saved on this device, if any.
+  const [rememberedUser] = useState(getRememberedUsername);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) {
+    // A login that already ran out of time is cleared by SessionManager, not resumed here.
+    if (token && !isIdleExpired()) {
       navigate("/homepage", { replace: true });
     }
   }, [navigate]);
@@ -86,6 +96,11 @@ const Login = () => {
         localStorage.setItem("token", data.authenticationToken);
         localStorage.setItem("id", newId || data.id);
         localStorage.setItem("fk_user_id", newId || data.id);
+        // Sign-in choices: how long the login may sit idle, and whether to keep the username.
+        setKeepSignedIn(values.keepSignedIn);
+        markActivity();
+        applyRememberChoice(values.rememberMe, values.userName);
+        window.dispatchEvent(new Event("cat:signed-in"));
         // Register device once per login — fire and forget, non-blocking
         const deviceParams = new URLSearchParams({
           deviceId: "0", deviceType: "2", deviceToken: "0", version: "-",
@@ -126,7 +141,12 @@ const Login = () => {
   return (
     <AuthPageLayout>
       <Formik
-        initialValues={{ userName: "", password: "" }}
+        initialValues={{
+          userName: rememberedUser,
+          password: "",
+          rememberMe: !!rememberedUser,
+          keepSignedIn: false,
+        }}
         validationSchema={validationSchema}
         onSubmit={handleLogin}
       >
@@ -187,6 +207,31 @@ const Login = () => {
                 <AuthTextLink onClick={() => setShowForgotModal(true)}>
                   Forgot Password?
                 </AuthTextLink>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                <label className="flex items-center gap-2.5 cursor-pointer text-sm text-white/95 select-none">
+                  <Field
+                    type="checkbox"
+                    name="rememberMe"
+                    className="h-4 w-4 shrink-0 cursor-pointer accent-sky-400"
+                  />
+                  <span>Remember me on this device</span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer text-sm text-white/95 select-none">
+                  <Field
+                    type="checkbox"
+                    name="keepSignedIn"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-sky-400"
+                  />
+                  <span>
+                    Keep me signed in
+                    <span className="block text-xs text-white/70 mt-0.5">
+                      Stays signed in for up to 30 days without activity. Otherwise you are
+                      signed out after 30 minutes. Use only on your own device.
+                    </span>
+                  </span>
+                </label>
               </div>
 
               <AuthPrimaryButton>

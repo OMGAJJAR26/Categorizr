@@ -4,6 +4,7 @@ import Toast from "../components/Toast";
 import SimpleAlertModal from "../components/SimpleAlertModal";
 import AuthPageLayout from "../components/auth/AuthPageLayout";
 import { setAnalyticsUser, trackEvent } from "../utils/analytics";
+import { markActivity } from "../utils/sessionPolicy";
 import {
   AuthFormCard,
   AuthPrimaryButton,
@@ -166,6 +167,8 @@ const Signup = () => {
               localStorage.setItem("fk_user_id", resolvedId);
             }
             localStorage.removeItem("cat_confirmEmailPopupTs");
+            markActivity(); // a new account starts with the default 30-minute idle limit
+            window.dispatchEvent(new Event("cat:signed-in"));
             setAnalyticsUser(resolvedId);
             trackEvent("sign_up");
 

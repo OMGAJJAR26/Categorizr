@@ -11,11 +11,14 @@
 //   (must survive logout — otherwise Home Depot etc. are re-injected on login)
 // - qbLinkedReceipts[_<uid>] : receipts already pushed to QuickBooks, so the
 //   update/delete prompts still fire for them after a re-login
+// - cat_remembered_username  : the "Remember me" username, so the login field stays filled
+//   (the password is never stored). Removed on account deletion / a different user signing in.
 const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "cat_seen_forwards_",
   "cat_synced_forwards_",
   "cat_hidden_merchants_",
   "qbLinkedReceipts",
+  "cat_remembered_username",
 ];
 export { PRESERVED_LOCALSTORAGE_PREFIXES };
 
