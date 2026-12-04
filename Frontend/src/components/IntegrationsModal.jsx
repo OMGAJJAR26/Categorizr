@@ -4,7 +4,7 @@ import { NODE_API_URL } from "../api/Axios";
 import SimpleAlertModal from "./SimpleAlertModal";
 import { getFkUserId, clearQbLinkedReceipts } from "../utils/qbStorage";
 import { trackEvent } from "../utils/analytics";
-import { disconnectGmail, getGmailStatus, gmailConnectUrl } from "../api/gmailApi";
+import { disconnectGmail, getGmailStatus, startGmailConnect } from "../api/gmailApi";
 
 const PRIVACY_URL = "https://categorizr.com/privacy-policy/";
 
@@ -147,13 +147,33 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     };
   }, [open]);
 
-  const handleGmailContinue = () => {
+  const handleGmailContinue = async () => {
     if (!getFkUserId()) {
       setAlertMsg("Please log in again before connecting Gmail.");
       return;
     }
     trackEvent("gmail_connect_started");
-    window.location.href = gmailConnectUrl(); // Google asks for read-only access, then returns here
+    setGmailLoading(true);
+    // Goes to Google (read-only access), which then returns here.
+    const result = await startGmailConnect();
+    if (!result.ok) {
+      setGmailLoading(false);
+      setAlertMsg(result.error);
+    }
+  };
+
+  // Ask the home page to look for new receipt emails right now.
+  const handleGmailCheckNow = () => {
+    trackEvent("gmail_check_now");
+    window.dispatchEvent(new CustomEvent("cat:gmail-scan-now"));
+    setGmailLoading(true);
+    // The scan runs on the home page; re-read the status a moment later for "last checked".
+    setTimeout(() => {
+      getGmailStatus().then((status) => {
+        setGmail(status);
+        setGmailLoading(false);
+      });
+    }, 4000);
   };
 
   const handleGmailDisconnect = async () => {
@@ -302,8 +322,19 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
               <>
                 <p className="text-xs text-slate-600">
                   Connected as <strong className="font-semibold text-slate-800 break-all">{gmail.email || "your Gmail account"}</strong>
-                  {gmail.lastScanAt ? ` · last checked ${new Date(gmail.lastScanAt * 1000).toLocaleDateString()}` : ""}
+                  {gmail.lastScanAt ? ` · last checked ${new Date(gmail.lastScanAt * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}
                 </p>
+                <p className="text-xs text-slate-500">
+                  New receipts are added under Needs Review as “Auto-Imported” for you to check and save.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleGmailCheckNow}
+                  disabled={gmailLoading}
+                  className="w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  Check for new receipts now
+                </button>
                 <button
                   type="button"
                   onClick={handleGmailDisconnect}

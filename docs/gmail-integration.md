@@ -3,23 +3,69 @@
 Goal: when a user is in the web app, ask them to give Categorizr **read-only** access to their Gmail,
 so receipts in their inbox are found and added to the web app automatically.
 
-## What is built in the web app (frontend)
-- **Integrations window → "Email Receipts" → Gmail.** "Connect Gmail" shows a short explanation first
-  (read-only, only receipts are kept, disconnect any time, link to the Privacy Policy), then
-  "Continue to Google". When connected it shows the Gmail address and a Disconnect button.
-- **Home page prompt.** A dismissible banner ("Get your eReceipts automatically"), shown only when the
-  backend answers the status call and the user is not connected. If dismissed it returns after 30 days.
-- **Coming back from Google.** The app reads `?gmail=connected` or `?gmail=error&reason=access_denied|missing_user|config`.
-- Until the backend answers `status`, the card says "Coming soon" and the banner stays hidden, so users
-  never see a button that leads nowhere.
+## What is built (all in this repo)
 
-The frontend expects these three end points on the Node service (next to QuickBooks and Xero):
+**Web app (`Frontend/`)**
+- **Integrations window → Email Receipts → Gmail.** "Connect Gmail" shows a short explanation first
+  (read-only, only receipts are kept, disconnect any time, Privacy Policy link), then goes to Google.
+  When connected it shows the address, "last checked", **Check for new receipts now** and Disconnect.
+- **Home page prompt.** A dismissible banner, shown only when the server answers and the user is not connected.
+- **Auto-import** (`hooks/useGmailAutoImport.js`): once connected, the home page asks the server for new
+  receipt emails when it opens, every 10 minutes while open, when the tab is shown again, and on
+  "Check now". Each one becomes a **draft receipt** with the date, merchant (Miscellaneous if unknown)
+  and total, and lands in **Needs Review**. A toast says how many arrived.
+- **Badge.** Receipts added this way show **"Needs Review - Auto-Imported"**. eReceipts that arrive by
+  email (username@categorizr.com) and receipts from the multiple-receipt upload keep plain **"Needs Review"**.
+- **No duplicates**, three layers: the server never hands out the same Gmail message twice; it also
+  skips the same shop + day + amount arriving in two emails; and the web app skips anything that
+  already matches a receipt in the user's list.
 
-| Call | Returns |
+**Node service (`server/`)** - routes under `/api/integrations/gmail`, tests in `server/test/`
+(`npm test`). Every call except Google's callback needs the user's own session token (`Accesstoken`
+header); the service asks the Categorizr backend whose token it is, so one user can never reach
+another's mailbox. The user id in a URL is never trusted.
+
+| Call | Purpose |
 | --- | --- |
-| `GET /api/integrations/gmail/connect?fk_user_id=&return_url=` | redirects to Google's consent screen; afterwards redirects to `return_url/homepage?gmail=connected` (or `?gmail=error&reason=...`) |
-| `GET /api/integrations/gmail/status?fk_user_id=` | `{ "success": true, "connected": true, "email": "name@gmail.com", "lastScanAt": 1796000000 }` (`lastScanAt` in UNIX seconds) |
-| `DELETE /api/integrations/gmail/disconnect?fk_user_id=` | `{ "success": true }`; revokes the token at Google and stops scanning |
+| `POST /connect-url` `{return_url}` | returns Google's consent link (state is signed and expires in 10 minutes) |
+| `GET /callback` | Google redirects here; stores the encrypted refresh token; sends the browser back to `?gmail=connected` or `?gmail=error&reason=` |
+| `GET /status` | `{success, connected, email, lastScanAt}`; `503 not_configured` until the Google keys are set (the app then says "Coming soon") |
+| `DELETE /disconnect` | revokes the token at Google and deletes the connection |
+| `POST /scan` `{force?}` | finds new receipt emails, reserves each, returns `{items:[{claimId, merchant, total, date}]}` (at most one scan per 5 minutes unless forced) |
+| `POST /confirm` `{claimId, receiptId}` | the web app created the receipt (`receiptId` `"0"` = it was already there) |
+| `POST /release` `{claimId}` | the web app could not create it; it is offered again next time |
+| `GET /imported-receipts` | ids of receipts created from Gmail (drives the badge) |
+
+**How an email becomes a receipt** (`services/gmailParser.js`, no AI, so no email text leaves our servers):
+Gmail search for receipt-like mail (not Promotions) from the last 30 days on the first scan, then only
+new mail; the **total** is the labelled "Grand total / Amount paid / Total" (an email with no total is
+skipped); the **date** is the "Order date / Date" in the text, else the email's own date; the
+**merchant** is the sender's name cleaned up (PayPal/Square/Stripe receipts use the name in the subject),
+else the domain, else "Miscellaneous". US dollars only for now; other currencies are skipped.
+Limits of this first version: receipts that exist only as a PDF/image attachment are not read, and
+some unusual layouts will be missed or show the wrong total; the user checks every receipt under
+Needs Review before saving. Better reading (attachments, an AI pass) can be added later.
+
+**Tables** (`server/sql/tbl_gmail.sql`, also created on first use): `tbl_gmail_connection` (refresh token
+AES-256-GCM encrypted) and `tbl_gmail_imported_message` (one row per Gmail message ever looked at:
+state, fingerprint, the Categorizr receipt id). No email text is stored.
+
+## To switch it on (needs the Google account owner)
+1. Google Cloud project: enable the **Gmail API**; OAuth consent screen with scope `gmail.readonly`;
+   create an OAuth client of type *Web application* with the redirect URI
+   `https://<node-host>/api/integrations/gmail/callback`. While unverified, add the testers' Gmail
+   addresses as Test users (max 100).
+2. Set on the Node host: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REDIRECT_URI`,
+   `GMAIL_TOKEN_KEY` (long random string; losing it disconnects everyone), plus the existing `DB_*`
+   variables. Optional: `PHP_API_BASE`, `GMAIL_SCAN_DAYS`, `GMAIL_MAX_PER_SCAN` (see `server/env.example`).
+3. Public launch needs Google's verification and the CASA security review (next section).
+
+## Known limit of this design
+Receipts are created **by the web app**, using the user's own session, because that is the only
+place the Categorizr session token exists. So new Gmail receipts are picked up when the user opens the
+web app (or the mobile app, once it does the same). A background import that works while nobody has
+the app open would need the Categorizr backend to create receipts for a user from the Node service
+(a server-side key or endpoint); decide that with the backend developer if wanted.
 
 ## What Google requires (plan for this: it decides the timeline)
 - The scope is `https://www.googleapis.com/auth/gmail.readonly`. Google treats it as a **restricted
@@ -40,21 +86,3 @@ The frontend expects these three end points on the Node service (next to QuickBo
 Users can already send eReceipts to Categorizr by email (the existing eReceipt feature). A short
 in-app guide could show how to create a **Gmail filter that forwards receipt emails** to their
 Categorizr eReceipt address. That works today and can run while the Google review is in progress.
-
-## Suggested backend design (Node service)
-- **OAuth:** authorization-code flow with `access_type=offline` and `prompt=consent`; ask only for
-  `gmail.readonly` plus `openid email` (to show the address). `state` carries the user id and a nonce.
-  Keep only the refresh token, encrypted at rest.
-- **Tables** (same MySQL database as `tbl_user`):
-  `tbl_gmail_connection` (fk_user_id, email, refresh_token encrypted, history_id, last_scan_at, status, created_at)
-  and `tbl_gmail_imported_message` (fk_user_id, gmail_message_id unique, fk_receipt_id, created_at) so a
-  message is never imported twice.
-- **Scanning:** a first pass over a limited window (for example the last 90 days, and tell the user),
-  then incremental checks with Gmail `history.list` and the stored history id, every few hours. Push
-  notifications (a Pub/Sub watch) can come later; they need a topic and a renewal every 7 days.
-- **Finding receipts:** a Gmail search such as `(subject:(receipt OR order OR invoice)) newer_than:90d`,
-  then run each match through the existing eReceipt parsing, and create the result as a **draft**
-  (`is_draft = 1`, linked to the email) so it lands in "Receipts to Review" for the user to confirm.
-- **Privacy:** do not keep email bodies after parsing; on disconnect, revoke the token
-  (`https://oauth2.googleapis.com/revoke`) and stop scanning. What the app tells users ("only receipts
-  are kept") must be true of the backend.

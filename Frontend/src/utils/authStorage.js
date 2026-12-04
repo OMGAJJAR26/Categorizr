@@ -13,12 +13,15 @@
 //   update/delete prompts still fire for them after a re-login
 // - cat_remembered_username  : the "Remember me" username, so the login field stays filled
 //   (the password is never stored). Removed on account deletion / a different user signing in.
+// - cat_gmail_imported_<uid> : ids of receipts auto-imported from Gmail, so the "Auto-Imported"
+//   badge is right the moment the list loads after a re-login
 const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "cat_seen_forwards_",
   "cat_synced_forwards_",
   "cat_hidden_merchants_",
   "qbLinkedReceipts",
   "cat_remembered_username",
+  "cat_gmail_imported_",
 ];
 export { PRESERVED_LOCALSTORAGE_PREFIXES };
 

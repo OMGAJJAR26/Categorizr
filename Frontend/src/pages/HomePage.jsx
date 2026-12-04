@@ -7,6 +7,7 @@ import { useData } from "../context/DataContext";
 import HomeSkeleton from "../components/skeleton/HomeSkeleton";
 import HomeCards from "../components/home/HomeCards";
 import GmailConnectBanner from "../components/GmailConnectBanner";
+import { useGmailAutoImport } from "../hooks/useGmailAutoImport";
 import { trackEvent } from "../utils/analytics";
 import FeedbackModal from "../components/feedback/FeedbackModal";
 import { useFeedbackPrompt } from "../components/feedback/useFeedbackPrompt";
@@ -162,6 +163,22 @@ const HomePage = () => {
     sendMessage: sendChatMessage,
     clearHistory: clearChatHistory,
   } = useChatAssistant();
+
+  // Receipts found in the user's Gmail (once connected) arrive here as "Needs Review" drafts.
+  useGmailAutoImport({
+    onImported: (count) =>
+      setToast({
+        isVisible: true,
+        message: `${count} ${count === 1 ? "receipt" : "receipts"} imported from Gmail. Check ${count === 1 ? "it" : "them"} under Needs Review.`,
+        type: "success",
+      }),
+    onRevoked: () =>
+      setToast({
+        isVisible: true,
+        message: "Gmail access was removed. Reconnect Gmail in Integrations to keep importing receipts.",
+        type: "error",
+      }),
+  });
 
   const customizedReportRef = useRef(null);
   // False until the first forwarded-receipt scan of this session completes. Used

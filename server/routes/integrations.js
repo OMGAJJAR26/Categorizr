@@ -20,6 +20,17 @@ import {
   sageIntacctUpload,
   sageBusinessCloudUpload,
 } from "../controllers/integrationsController.js";
+import {
+  requireUser,
+  gmailConnectUrl,
+  gmailCallback,
+  gmailStatus,
+  gmailDisconnect,
+  gmailScan,
+  gmailConfirm,
+  gmailRelease,
+  gmailImportedReceipts,
+} from "../controllers/gmailController.js";
 
 const router = express.Router();
 
@@ -32,6 +43,16 @@ router.post("/quickbooks/disconnect", quickbooksDisconnect);
 router.post("/quickbooks/receipts", quickbooksUploadReceipt);
 router.get("/quickbooks/expense", quickbooksGetExpense);
 router.post("/quickbooks/expense/delete", quickbooksDeleteExpense);
+
+// Gmail (read-only) eReceipt import. Every call but the Google callback is for a signed-in user.
+router.post("/gmail/connect-url", requireUser, gmailConnectUrl);
+router.get("/gmail/callback", gmailCallback);
+router.get("/gmail/status", requireUser, gmailStatus);
+router.delete("/gmail/disconnect", requireUser, gmailDisconnect);
+router.post("/gmail/scan", requireUser, gmailScan);
+router.post("/gmail/confirm", requireUser, gmailConfirm);
+router.post("/gmail/release", requireUser, gmailRelease);
+router.get("/gmail/imported-receipts", requireUser, gmailImportedReceipts);
 
 // Xero
 router.get("/xero/connect", xeroConnect);

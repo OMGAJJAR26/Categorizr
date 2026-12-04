@@ -12,7 +12,8 @@ export const QuickBooksBadge = ({ className = "" }) => (
   </span>
 );
 
-// The badges on a receipt, left to right: Needs Review, New, Forwarded, Received and then
+// The badges on a receipt, left to right: Needs Review (or "Needs Review - Auto-Imported" for a
+// receipt added from Gmail; eReceipts by email and multi-receipt uploads stay plain "Needs Review"), New, Forwarded, Received and then
 // QuickBooks, which is always last (to the right of Forwarded / Received when those show).
 const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false, className = "mb-2" }) => {
   const status = receipt.badgeStatus;
@@ -24,7 +25,7 @@ const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false
     <div className={`flex gap-1 flex-wrap items-center ${className}`}>
       {isToBeVerified && (
         <span className="bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          Needs Review
+          {receipt.gmailImported ? "Needs Review - Auto-Imported" : "Needs Review"}
         </span>
       )}
       {isNewForwarded && (

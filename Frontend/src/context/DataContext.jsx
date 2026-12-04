@@ -79,6 +79,7 @@ import {
 import { loadQbLinkedReceipts, saveQbLinkedReceipts, addQbLinkedReceipt } from "../utils/qbStorage";
 import { normalizeUserResponse } from "../utils/userUtils";
 import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
+import { loadGmailImportedIds, saveGmailImportedIds } from "../utils/gmailImported";
 import { trackEvent } from "../utils/analytics";
 
 const DataContext = createContext();
@@ -1674,11 +1675,15 @@ export const DataProvider = ({ children }) => {
         const qbIdSet = new Set(storedQbIds.map((id) => id.toString()));
 
         // Linked on this device, or marked as synced by the server (quickbooks_linked).
-        receiptsWithIntegrations = formattedReceiptsDeduped.map((r) =>
-          qbIdSet.has(r.id?.toString()) || isServerQuickbooksLinked(r)
-            ? { ...r, quickbooksLinked: true }
-            : r
-        );
+        // Receipts added automatically from Gmail get the "Auto-Imported" badge.
+        const gmailIdSet = new Set(loadGmailImportedIds());
+
+        receiptsWithIntegrations = formattedReceiptsDeduped.map((r) => {
+          let next = r;
+          if (qbIdSet.has(r.id?.toString()) || isServerQuickbooksLinked(r)) next = { ...next, quickbooksLinked: true };
+          if (gmailIdSet.has(r.id?.toString())) next = { ...next, gmailImported: true };
+          return next;
+        });
       } catch (e) {
         console.error(
           "Failed to read QuickBooks-linked receipts from localStorage:",
@@ -2260,6 +2265,21 @@ setMerchantsWithImages(
     }
     return false;
   };
+
+  // Gmail auto-import: remember which receipts came from Gmail and flag them in the list.
+  const applyGmailImportedIds = useCallback((ids = []) => {
+    const merged = new Set(saveGmailImportedIds(ids));
+    setReceipts((prev) => {
+      let changed = false;
+      const next = prev.map((receipt) => {
+        if (receipt.gmailImported || !merged.has(receipt.id?.toString())) return receipt;
+        changed = true;
+        return { ...receipt, gmailImported: true };
+      });
+      return changed ? next : prev;
+    });
+    return Array.from(merged);
+  }, []);
 
   const applyQuickbooksLinkedIds = useCallback((ids = []) => {
     const merged = saveQbLinkedReceipts([
@@ -2897,6 +2917,39 @@ setMerchantsWithImages(
     };
   };
 
+  // One receipt found in the user's Gmail -> one draft ("Needs Review"). `item` is what the Node
+  // service returned: { merchant, total, date (unix seconds) }. Resolves { ok, id } where `id` is
+  // the new receipt's id when the server returned it.
+  const addGmailDraft = async (item) => {
+    const token = localStorage.getItem("token");
+    const fkUserId = parseInt(localStorage.getItem("fk_user_id")) || 0;
+    if (!token) return { ok: false, id: null };
+    try {
+      const payload = buildDraftPayloadFromParsed(
+        {
+          merchantName: item.merchant,
+          total: item.total,
+          purchaseDate: new Date(Number(item.date) * 1000).toISOString(),
+        },
+        "",
+        fkUserId
+      );
+      const resp = await fetch(`${BASE_URL}/receipt/addReceiptv1`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accesstoken: token },
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) return { ok: false, id: null };
+      const data = await resp.json().catch(() => null);
+      // The legacy API answers some failures with HTTP 200 and { code, message }.
+      if (data && typeof data === "object" && data.code && !data.id) return { ok: false, id: null };
+      const id = data && typeof data === "object" ? data.id ?? data.receipt?.id : null;
+      return { ok: true, id: id && String(id) !== "0" ? String(id) : null };
+    } catch {
+      return { ok: false, id: null };
+    }
+  };
+
   const scanReceiptsToDrafts = useCallback(async (files, { onProgress } = {}) => {
     const token = localStorage.getItem("token");
     const fkUserId = parseInt(localStorage.getItem("fk_user_id")) || 0;
@@ -2970,7 +3023,7 @@ setMerchantsWithImages(
       );
 
       // Filter out frontend-only fields that shouldn't be sent to API
-      const frontendOnlyFields = ['quickbooksLinked', 'paymentDisplay', 'badgeStatus', 'subtotal'];
+      const frontendOnlyFields = ['quickbooksLinked', 'gmailImported', 'paymentDisplay', 'badgeStatus', 'subtotal'];
       const apiUpdates = Object.keys(updates).reduce((acc, key) => {
         if (!frontendOnlyFields.includes(key)) {
           acc[key] = updates[key];
@@ -4107,6 +4160,8 @@ setMerchantsWithImages(
         refreshDataAfterAuth,
         silentRefreshData,
         scanReceiptsToDrafts,
+        addGmailDraft,
+        applyGmailImportedIds,
         markRecoveryEmailVerified,
         updateUserProfile,
         calculateSubtotal,
