@@ -66,6 +66,14 @@ test("a processor's receipt takes the merchant from the subject", () => {
   assert.equal(findMerchant('"Square" <receipts@squareup.com>', "Receipt from Joe's Coffee: $4.50"), "Joe's Coffee");
 });
 
+test("the shop named in the subject wins over the sender", () => {
+  assert.equal(findMerchant('"Om Gajjar" <om@gmail.com>', "Your receipt from Test Coffee"), "Test Coffee");
+  assert.equal(findMerchant('"Amazon.com" <auto-confirm@amazon.com>', "Your order from Amazon.com"), "Amazon");
+  assert.equal(findMerchant('"Acme Store" <noreply@acme.com>', "Your order from us"), "Acme"); // "us" is not a shop
+  assert.equal(findMerchant('"Acme Store" <noreply@acme.com>', "Order #123 confirmation"), "Acme");
+  assert.equal(findMerchant('"Om Gajjar" <om@gmail.com>', "Your receipt"), "Om Gajjar");
+});
+
 test("a full receipt email is parsed into date, merchant and total", () => {
   const r = parseReceiptEmail(
     {

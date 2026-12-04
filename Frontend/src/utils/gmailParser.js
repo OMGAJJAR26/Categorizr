@@ -225,13 +225,17 @@ function nameFromDomain(domain) {
   return /^(mail|email|e|info|noreply|bounce|send|news|notify)$/i.test(label) ? "" : titleCase(label);
 }
 
+// Words after "from / at / to" that are not a shop ("your order from us").
+const NOT_A_SHOP = /^(us|you|your|me|we|our|them|it|this|the store|store|online)$/i;
+
+// The shop's name. When the subject names it ("Your receipt from Test Coffee", "Order from Amazon")
+// that wins, because the sender can be a person or a payment service; otherwise the sender's name,
+// then its domain, then "Miscellaneous".
 export function findMerchant(from, subject) {
   const { display, domain } = parseFrom(from);
-  if (PROCESSOR_DOMAINS.test(`${domain}.`)) {
-    const s = SUBJECT_MERCHANT.exec(String(subject || ""));
-    const fromSubject = s ? cleanName(s[1]) : "";
-    if (fromSubject) return titleCase(fromSubject);
-  }
+  const s = SUBJECT_MERCHANT.exec(String(subject || ""));
+  const fromSubject = s ? cleanName(s[1]) : "";
+  if (fromSubject && !NOT_A_SHOP.test(fromSubject)) return titleCase(fromSubject);
   const fromDisplay = cleanName(display);
   if (fromDisplay) return titleCase(fromDisplay);
   const fromDomain = nameFromDomain(domain);
