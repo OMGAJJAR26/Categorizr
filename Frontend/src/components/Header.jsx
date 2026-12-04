@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import FontLogo from "../assets/categorizrFontLogo.png";
-import { UserCircle, Check, Settings } from "lucide-react";
+import { UserCircle, Check, Settings, Landmark } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { useCurrency } from "../context/CurrencyContext";
 import LogoutConfirmationDialog from "./LogoutConfirmationDialog";
@@ -23,6 +23,7 @@ const Header = () => {
   const { clearAllData, user } = useData();
   const { language, setLanguage, languages } = useCurrency();
   const isOnSettings = location.pathname === "/settings";
+  const isOnStatements = location.pathname.startsWith("/statements");
   const isOnHomepage = location.pathname === "/homepage";
 
   // Both ways of leaving (profile-menu Logout, and the logo) end the session the same
@@ -148,6 +149,24 @@ const Header = () => {
             </div>
           )}
         </div>
+
+        {/* Statements: match bank / card statements to receipts */}
+        <button
+          onClick={() => {
+            setShowLangMenu(false);
+            setShowProfileMenu(false);
+            navigate("/statements");
+          }}
+          aria-label="Statements"
+          title="Statements"
+          className={`flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full transition-all duration-200 focus:outline-none
+            ${isOnStatements
+              ? "bg-blue-600 text-white shadow-md shadow-blue-500/40"
+              : "text-slate-300 hover:text-white hover:bg-white/10"
+            }`}
+        >
+          <Landmark size={18} />
+        </button>
 
         {/* Settings Icon */}
         <button

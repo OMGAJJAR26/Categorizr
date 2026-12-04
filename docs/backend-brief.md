@@ -20,7 +20,13 @@
    Make sure `addPaymentMethodv1` / `updatePaymentMethodv1` accept and store 9 to 11, and that
    `getPaymentMethodv1` returns them. **Confirm these numbers match what the mobile apps already use.**
 
+5. **Statements (bank / credit card matching):** built in the Node service (`/api/statements`, see
+   `docs/statements.md`). To switch it on: deploy the Node service (tables are created on first use, SQL in
+   `server/sql/tbl_statement.sql`). **For mobile:** return `statement_matched` ("1"/"0") on every receipt: "1"
+   when `tbl_statement_line` has a row with `state = 'matched'` for that `fk_user_id` + `fk_receipt_id`.
+
 # Mobile apps (iOS and Android)
+Show a green **Matched** label to the right of the cloud icon on a receipt with `statement_matched = "1"`.
 Show **"Needs Review - Auto-Imported"** instead of "Needs Review" on a draft receipt whose
 `gmail_imported = "1"` (once the backend returns it). eReceipts by email and multi-receipt uploads keep "Needs Review".
 Show the QuickBooks badge (`docs/mobile/quickbooks-badge.png`) on any receipt with

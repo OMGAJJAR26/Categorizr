@@ -17,7 +17,6 @@ import {
   isGmailConfigured,
   revokeToken,
   scanInbox,
-  userIdForToken,
   verifyState,
 } from "../services/gmailService.js";
 import {
@@ -49,13 +48,7 @@ export function safeReturnOrigin(returnUrl) {
 
 const fail = (res, status, error) => res.status(status).json({ success: false, error });
 
-// Sets req.uid from the caller's own session token.
-export async function requireUser(req, res, next) {
-  const uid = await userIdForToken(req.headers.accesstoken);
-  if (!uid) return fail(res, 401, "unauthorized");
-  req.uid = uid;
-  next();
-}
+export { requireUser } from "../middleware/requireUser.js";
 
 const notReady = (res) => fail(res, 503, "not_configured");
 

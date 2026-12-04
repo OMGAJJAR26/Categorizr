@@ -80,6 +80,7 @@ import { loadQbLinkedReceipts, saveQbLinkedReceipts, addQbLinkedReceipt } from "
 import { normalizeUserResponse } from "../utils/userUtils";
 import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
 import { loadGmailImportedIds, saveGmailImportedIds } from "../utils/gmailImported";
+import { loadStatementMatchedIds, saveStatementMatchedIds } from "../utils/statementMatchedIds";
 import { trackEvent } from "../utils/analytics";
 
 const DataContext = createContext();
@@ -1677,11 +1678,14 @@ export const DataProvider = ({ children }) => {
         // Linked on this device, or marked as synced by the server (quickbooks_linked).
         // Receipts added automatically from Gmail get the "Auto-Imported" badge.
         const gmailIdSet = new Set(loadGmailImportedIds());
+        // Receipts matched to a bank / card statement line get the "Matched" label.
+        const stmtIdSet = new Set(loadStatementMatchedIds());
 
         receiptsWithIntegrations = formattedReceiptsDeduped.map((r) => {
           let next = r;
           if (qbIdSet.has(r.id?.toString()) || isServerQuickbooksLinked(r)) next = { ...next, quickbooksLinked: true };
           if (gmailIdSet.has(r.id?.toString())) next = { ...next, gmailImported: true };
+          if (stmtIdSet.has(r.id?.toString())) next = { ...next, statementMatched: true };
           return next;
         });
       } catch (e) {
@@ -2279,6 +2283,21 @@ setMerchantsWithImages(
       return changed ? next : prev;
     });
     return Array.from(merged);
+  }, []);
+
+  // Statement matching: the full list of receipts matched to a statement line (replaces the old list).
+  const setStatementMatchedIds = useCallback((ids = []) => {
+    const set = new Set(saveStatementMatchedIds(ids));
+    setReceipts((prev) => {
+      let changed = false;
+      const next = prev.map((receipt) => {
+        const should = set.has(receipt.id?.toString());
+        if (!!receipt.statementMatched === should) return receipt;
+        changed = true;
+        return { ...receipt, statementMatched: should };
+      });
+      return changed ? next : prev;
+    });
   }, []);
 
   const applyQuickbooksLinkedIds = useCallback((ids = []) => {
@@ -3023,7 +3042,7 @@ setMerchantsWithImages(
       );
 
       // Filter out frontend-only fields that shouldn't be sent to API
-      const frontendOnlyFields = ['quickbooksLinked', 'gmailImported', 'paymentDisplay', 'badgeStatus', 'subtotal'];
+      const frontendOnlyFields = ['quickbooksLinked', 'gmailImported', 'statementMatched', 'paymentDisplay', 'badgeStatus', 'subtotal'];
       const apiUpdates = Object.keys(updates).reduce((acc, key) => {
         if (!frontendOnlyFields.includes(key)) {
           acc[key] = updates[key];
@@ -4162,6 +4181,7 @@ setMerchantsWithImages(
         scanReceiptsToDrafts,
         addGmailDraft,
         applyGmailImportedIds,
+        setStatementMatchedIds,
         markRecoveryEmailVerified,
         updateUserProfile,
         calculateSubtotal,

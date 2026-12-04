@@ -19,6 +19,8 @@ const ReceiptDetail = lazyWithReload(() => import("./pages/ReceiptDetail"));
 const SummaryReport = lazyWithReload(() => import("./pages/SummaryReport"));
 const Settings = lazyWithReload(() => import("./pages/Settings"));
 const ReceiptGallery = lazyWithReload(() => import("./pages/ReceiptGallery"));
+const Statements = lazyWithReload(() => import("./pages/Statements"));
+const StatementLedger = lazyWithReload(() => import("./pages/StatementLedger"));
 
 const RequireAuth = ({ children }) => {
   const token = localStorage.getItem("token");
@@ -50,6 +52,8 @@ const App = () => {
             <Route path="/summary-report" element={<RequireAuth><SummaryReport /></RequireAuth>} />
             <Route path="/tax-report" element={<RequireAuth><TaxTypePopup /></RequireAuth>} />
             <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+            <Route path="/statements" element={<RequireAuth><Statements /></RequireAuth>} />
+            <Route path="/statements/:id" element={<RequireAuth><StatementLedger /></RequireAuth>} />
           </Routes>
           </Suspense>
         </DataProvider>

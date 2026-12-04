@@ -136,7 +136,7 @@ function withDuplicateDefaultProductName(formData) {
   return { ...formData, product_name: `${trimmed} (2)` };
 }
 
-const AddReceiptModal = ({ onClose, onReceiptAdded, onMultiScan = null, initialData = null, onDuplicate = null }) => {
+const AddReceiptModal = ({ onClose, onReceiptAdded, onMultiScan = null, initialData = null, onDuplicate = null, prefill = null }) => {
   // Multiple Receipt Scan: WebApp Add Receipt accepts up to this many files at once.
   const MAX_SCAN_FILES = 5;
   const MAX_NOTES_LENGTH = 500;
@@ -576,6 +576,16 @@ const [localMerchants, setLocalMerchants] = useState([]);
     setIsDuplicateMode(true);
     setIsDuplicated(true); // prevent double-duplicate
   }, [initialData, resetReceiptMediaState]);
+
+  // Pre-fill from a bank / card statement line ("Add Receipt" in the ledger): the purchase date,
+  // merchant and total are filled in and the form opens straight away. Unlike a duplicate, this is
+  // a normal new receipt.
+  useEffect(() => {
+    if (!prefill) return;
+    setFormData((prev) => ({ ...prev, ...prefill }));
+    if (prefill.purchasePrice) setCurrencyInput("total", String(prefill.purchasePrice));
+    setStep("form");
+  }, [prefill]);
 
   // Duplicate flow only: pull existing receipt media into the gallery.
   // Do not merge uploadedReceiptData on new receipts — it can carry contaminated URLs.

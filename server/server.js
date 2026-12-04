@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import chatRoutes from "./routes/chat.js";
 import integrationRoutes from "./routes/integrations.js";
 import imageProxyRoutes from "./routes/imageproxy.js";
+import statementRoutes from "./routes/statements.js";
 
 dotenv.config();
 
@@ -33,7 +34,7 @@ const corsOptions = {
     if (allowedOriginPatterns.some((re) => re.test(origin))) return callback(null, true);
     callback(new Error("Not allowed by CORS"));
   },
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accesstoken"],
   credentials: true,
 };
@@ -45,6 +46,7 @@ app.use(express.json({ limit: "10mb" }));
 // API routes
 app.use("/api/chat", chatRoutes);
 app.use("/api/integrations", integrationRoutes);
+app.use("/api/statements", statementRoutes);
 app.use("/api/imageproxy", imageProxyRoutes);
 
 // API 404 guard (prevents SPA catch-all from swallowing /api/*)

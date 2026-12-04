@@ -8,6 +8,7 @@ import HomeSkeleton from "../components/skeleton/HomeSkeleton";
 import HomeCards from "../components/home/HomeCards";
 import GmailConnectBanner from "../components/GmailConnectBanner";
 import { useGmailAutoImport } from "../hooks/useGmailAutoImport";
+import { getMatchedReceiptIds } from "../api/statementsApi";
 import { trackEvent } from "../utils/analytics";
 import FeedbackModal from "../components/feedback/FeedbackModal";
 import { useFeedbackPrompt } from "../components/feedback/useFeedbackPrompt";
@@ -55,7 +56,7 @@ import "./HomePage.css";
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const { refreshData, silentRefreshData, receipts, loading, deleteReceipt, bulkDeleteReceipts, updateReceipt, user, applyQuickbooksLinkedIds, markReceiptQuickbooksLinked, syncForwardedReceiptData, markRecoveryEmailVerified, apiExpenseCategories, apiPaymentMethods, scanReceiptsToDrafts } = useData();
+  const { refreshData, silentRefreshData, receipts, loading, deleteReceipt, bulkDeleteReceipts, updateReceipt, user, applyQuickbooksLinkedIds, markReceiptQuickbooksLinked, syncForwardedReceiptData, markRecoveryEmailVerified, apiExpenseCategories, apiPaymentMethods, scanReceiptsToDrafts, setStatementMatchedIds } = useData();
   const { formatCurrency } = useCurrency();
 
   // Custom hooks for complex logic
@@ -163,6 +164,17 @@ const HomePage = () => {
     sendMessage: sendChatMessage,
     clearHistory: clearChatHistory,
   } = useChatAssistant();
+
+  // Which receipts are matched to a bank / card statement line (for the "Matched" label).
+  useEffect(() => {
+    let alive = true;
+    getMatchedReceiptIds().then((ids) => {
+      if (alive && ids) setStatementMatchedIds(ids);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [setStatementMatchedIds]);
 
   // Receipts found in the user's Gmail (once connected) arrive here as "Needs Review" drafts.
   useGmailAutoImport({

@@ -1,3 +1,4 @@
+import MatchedLabel from "./MatchedLabel";
 import { useState, useRef, useEffect } from "react";
 import { Trash2, Link2, Loader2 } from "lucide-react";
 import MerchantAvatar from "../MerchantAvatar";
@@ -230,6 +231,7 @@ const ReceiptsMobileView = ({
         >
           <img src="/cloudsave.svg" alt="Cloud saved" className="w-5 h-5 object-contain" />
         </button>
+        <MatchedLabel receipt={receipt} />
       </div>
     </div>
     {showCloudPopup && (

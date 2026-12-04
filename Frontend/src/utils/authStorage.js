@@ -15,6 +15,8 @@
 //   (the password is never stored). Removed on account deletion / a different user signing in.
 // - cat_gmail_imported_<uid> : ids of receipts auto-imported from Gmail, so the "Auto-Imported"
 //   badge is right the moment the list loads after a re-login
+// - cat_stmt_matched_<uid> / cat_stmt_rejected_<uid> : receipts matched to a statement line, and
+//   suggestions the user turned down
 const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "cat_seen_forwards_",
   "cat_synced_forwards_",
@@ -22,6 +24,8 @@ const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "qbLinkedReceipts",
   "cat_remembered_username",
   "cat_gmail_imported_",
+  "cat_stmt_matched_",
+  "cat_stmt_rejected_",
 ];
 export { PRESERVED_LOCALSTORAGE_PREFIXES };
 
