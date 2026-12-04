@@ -7,6 +7,7 @@ import {
   periodRange,
   periodSubtitle,
   shortPeriodLabel,
+  trendSeries,
 } from "../../utils/periodStats";
 import { classifySwipe } from "../../utils/swipeGesture";
 import { trackEvent } from "../../utils/analytics";
@@ -16,7 +17,7 @@ import { trackEvent } from "../../utils/analytics";
 //
 //   swipe left / right  -> next / previous item (A to Z, wrapping round)
 //   swipe down          -> one month / quarter / year back (never past the oldest receipt)
-//   swipe up            -> back to the current month / quarter / year
+//   swipe up            -> one month / quarter / year forward again (never past the current one)
 //
 // The same moves are on the arrow keys, and each card also shows buttons for them, because
 // a mouse or a screen reader cannot swipe.
@@ -29,14 +30,15 @@ export const slideVariants = {
 
 export const receiptsLabel = (n) => `${n} ${n === 1 ? "receipt" : "receipts"}`;
 
-// Whether a card shows its year-over-year part is remembered per card.
-const yoyKey = (cardId) => `home_card_yoy_${cardId}`;
+// Whether a card shows its year-over-year part is remembered per card. It starts ON; the
+// "v2" in the key makes every user start from ON again after this default changed.
+const yoyKey = (cardId) => `home_card_yoy_v2_${cardId}`;
 const readYoy = (cardId) => {
-  if (!cardId) return false;
+  if (!cardId) return true;
   try {
-    return localStorage.getItem(yoyKey(cardId)) === "1";
+    return localStorage.getItem(yoyKey(cardId)) !== "0";
   } catch {
-    return false;
+    return true;
   }
 };
 
@@ -68,6 +70,7 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
   const oldest = useMemo(() => earliestOffset(receipts, kind), [receipts, kind]);
   const at = Math.max(offset, oldest); // `offset` may be stale after the receipts changed
   const canGoBack = at - 1 >= oldest;
+  const canGoForward = at < 0;
 
   const count = entities.length;
   // Until the user swipes, open on the first item (A to Z) that has a receipt this month.
@@ -102,7 +105,7 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
     if (direction === "left") goEntity(1);
     else if (direction === "right") goEntity(-1);
     else if (direction === "down") goPeriod(at - 1);
-    else if (direction === "up") goPeriod(0);
+    else if (direction === "up") goPeriod(at + 1);
   };
 
   const rootProps = {
@@ -144,10 +147,11 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
 
   const summary = entity ? entityPeriodSummary(receipts, dimension, entity.key, kind, at) : null;
 
-  // Props for a block that should slide in whenever `key` changes.
+  // Props for a block that should slide in whenever its `key` changes.
   const custom = { ...dir, still: !!reduceMotion };
-  const slideProps = (key) => ({
-    key,
+  // `key` is not part of the result (React wants keys passed directly, not spread):
+  // give the same value as `key=` on the element.
+  const slideProps = () => ({
     custom,
     variants: slideVariants,
     initial: dir.x || dir.y ? "enter" : false,
@@ -156,6 +160,10 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
   });
 
   const range = periodRange(kind, at);
+  const trend = useMemo(
+    () => (entity ? trendSeries(receipts, dimension, entity.key, kind, at) : []),
+    [receipts, dimension, entity, kind, at],
+  );
 
   let spoken = "";
   if (entity && summary) {
@@ -175,8 +183,9 @@ export function useSummaryCard({ receipts, dimension, entities, noun, formatCurr
     kind,
     offset: at,
     canGoBack,
+    canGoForward,
     backLabel: canGoBack ? shortPeriodLabel(kind, at - 1) : "",
-    upLabel: at < 0 ? shortPeriodLabel(kind, 0) : "",
+    trend,
     subtitle: periodSubtitle(range),
     showYoy,
     toggleYoy,

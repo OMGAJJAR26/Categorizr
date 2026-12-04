@@ -263,6 +263,24 @@ export function entityPeriodSummary(receipts, dimension, entityKey, kind, offset
   };
 }
 
+// Columns for the small bar chart under a card: the selected period and the ones before it
+// (6 months, 4 quarters or 3 years, never before the oldest receipt). Each column also
+// carries the same period one year earlier, drawn as a dashed outline behind the bar.
+export const TREND_COLUMNS = { M: 6, Q: 4, Y: 3 };
+
+export function trendSeries(receipts, dimension, entityKey, kind, offset = 0, now = new Date()) {
+  const wanted = TREND_COLUMNS[kind] || 3;
+  const first = Math.max(earliestOffset(receipts, kind, now), offset - wanted + 1);
+  const columns = [];
+  for (let o = first; o <= offset; o += 1) {
+    const range = periodRange(kind, o, now);
+    const total = totalsInRange(receipts, dimension, entityKey, range).total;
+    const before = totalsInRange(receipts, dimension, entityKey, sameperiodLastYear(range)).total;
+    columns.push({ offset: o, label: shortPeriodLabel(kind, o, now), total, before, selected: o === offset });
+  }
+  return columns;
+}
+
 // Which entity a card opens on: the first A-Z with a receipt this month, else the first.
 export function defaultEntityIndex(receipts, dimension, entities, now = new Date()) {
   const month = periodRange("M", 0, now);

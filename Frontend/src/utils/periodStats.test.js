@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   periodRange,
+  trendSeries,
   sameperiodLastYear,
   yoyPercent,
   listEntities,
@@ -225,4 +226,27 @@ test("swipe directions", () => {
   assert.equal(classifySwipe(-3, -70), "up");
   assert.equal(classifySwipe(10, 10), null); // a tap
   assert.equal(classifySwipe(60, 55), null); // diagonal
+});
+
+// ── trendSeries ─────────────────────────────────────────────────────────────────────────
+test("trendSeries: columns end at the selected period and carry the year-before amount", () => {
+  const now = new Date(2026, 10, 15); // Nov 2026
+  const at = (y, m, d) => Math.floor(Date.UTC(y, m, d) / 1000);
+  const receipts = [
+    { storeName: "Shop", purchasePrice: "10", product_date: at(2025, 10, 5) }, // Nov 2025
+    { storeName: "Shop", purchasePrice: "30", product_date: at(2026, 10, 5) }, // Nov 2026
+    { storeName: "Shop", purchasePrice: "20", product_date: at(2026, 9, 5) }, // Oct 2026
+  ];
+  const key = merchantDimension.entries(receipts[0])[0].key;
+  const months = trendSeries(receipts, merchantDimension, key, "M", 0, now);
+  assert.equal(months.length, 6);
+  assert.equal(months[5].selected, true);
+  assert.equal(months[5].total, 30);
+  assert.equal(months[5].before, 10);
+  assert.equal(months[4].total, 20);
+
+  const years = trendSeries(receipts, merchantDimension, key, "Y", 0, now);
+  assert.deepEqual(years.map((c) => c.label), ["2025", "2026"]); // nothing before the oldest receipt
+  assert.equal(years[1].total, 50);
+  assert.equal(years[1].before, 10);
 });

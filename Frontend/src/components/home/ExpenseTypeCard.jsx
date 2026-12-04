@@ -11,10 +11,11 @@ const ExpenseTypeCard = ({ receipts, types, formatCurrency }) => (
     entities={types}
     dimension={expenseTypeDimension}
     formatCurrency={formatCurrency}
+    theme={{ surface: "#f1f5fd", accent: "#1e3a8a" }}
     renderIdentity={(type) => {
       const Icon = type.key === "business" ? Briefcase : User;
       return (
-        <span aria-hidden="true" className="shrink-0 w-14 h-14 rounded-2xl bg-slate-100 text-[#14203f] inline-flex items-center justify-center">
+        <span aria-hidden="true" className="shrink-0 w-14 h-14 rounded-2xl bg-white text-[#1e3a8a] shadow-sm inline-flex items-center justify-center">
           <Icon size={26} />
         </span>
       );
