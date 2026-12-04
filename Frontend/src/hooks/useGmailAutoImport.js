@@ -1,27 +1,26 @@
 import { useEffect, useRef } from "react";
 import { useData } from "../context/DataContext";
-import {
-  confirmGmailImport,
-  getGmailImportedIds,
-  getGmailStatus,
-  releaseGmailClaim,
-  scanGmail,
-} from "../api/gmailApi";
+import { getGmailState, markGmailSeen, scanGmail } from "../api/gmailClient";
 import { isAlreadyInList } from "../utils/gmailImported";
 import { trackEvent } from "../utils/analytics";
 
 // Brings receipts from the user's Gmail into the app, once Gmail is connected.
 //
-// The Node service finds receipt emails (and reserves each one so it is handed out only once);
-// this hook turns every one into a draft receipt in "Needs Review". It runs when the home page
-// opens, every 10 minutes while the page is open, when the tab is shown again, and when the user
-// presses "Check for new receipts now" in Integrations. A receipt that is already in the list
-// (same shop, day and amount) is not added again.
+// The page reads Gmail itself (api/gmailClient.js) and turns every receipt email into a draft
+// receipt in "Needs Review", marked as imported from Gmail. It runs when the home page opens,
+// every 10 minutes while the page is open, when the tab is shown again, and on "Check now".
+// A receipt that is already in the list (same shop, day and amount) is not added again.
 //
-// `onImported(count)` lets the page tell the user; `onRevoked()` is called when Google says the
-// access was withdrawn.
+// Google only lets a page read Gmail with a token that lasts about an hour, and it may need the
+// user to click to renew it. When it does, `cat:gmail-needs-auth` is announced and the home page
+// offers a "Check Gmail" button; its click comes back here as `cat:gmail-scan-now`.
+//
+// `onImported(count)` lets the page tell the user; `onRevoked()` is called when the user removed
+// the access in their Google account.
 const EVERY_MS = 10 * 60 * 1000;
 const FIRST_DELAY_MS = 4000; // let the receipt list load first, so duplicates can be spotted
+
+export const announceGmailNeedsAuth = (needs) => window.dispatchEvent(new CustomEvent("cat:gmail-needs-auth", { detail: !!needs }));
 
 export function useGmailAutoImport({ onImported, onRevoked } = {}) {
   const { receipts, addGmailDraft, applyGmailImportedIds, silentRefreshData } = useData();
@@ -34,43 +33,42 @@ export function useGmailAutoImport({ onImported, onRevoked } = {}) {
   useEffect(() => {
     let cancelled = false;
 
-    const run = async ({ force = false } = {}) => {
+    const run = async ({ force = false, interactive = false } = {}) => {
       if (busy.current || !localStorage.getItem("token")) return;
+      const state = getGmailState();
+      if (!state.configured || !state.connected) return;
       busy.current = true;
       lastRun.current = Date.now();
       try {
-        const status = await getGmailStatus();
-        if (cancelled || !status.connected) return;
-
-        // Badge data first, so receipts imported earlier (maybe on another device) are marked.
-        getGmailImportedIds().then((ids) => {
-          if (!cancelled && ids.length) live.current.applyGmailImportedIds(ids);
-        });
-
-        const result = await scanGmail({ force });
-        if (result.revoked) {
+        const result = await scanGmail({ force, interactive });
+        if (cancelled) return;
+        if (result.needsAuth) {
+          announceGmailNeedsAuth(true);
+          return;
+        }
+        announceGmailNeedsAuth(false);
+        if (result.error === "access_removed") {
           live.current.onRevoked?.();
           return;
         }
         if (!result.ok || !result.items.length) return;
 
         const added = [];
+        const done = []; // email ids that were handled (added, or already in the list)
         const seen = []; // items added in this batch, to catch the same receipt twice
         for (const item of result.items) {
           if (cancelled) break;
           if (isAlreadyInList(item, live.current.receipts) || isAlreadyInList(item, seen)) {
-            await confirmGmailImport(item.claimId, "0"); // already there: remember it, add nothing
+            done.push(item.messageId); // already there: remember it, add nothing
             continue;
           }
           const created = await live.current.addGmailDraft(item);
-          if (!created.ok) {
-            await releaseGmailClaim(item.claimId); // try again on the next check
-            continue;
-          }
-          await confirmGmailImport(item.claimId, created.id || "0");
+          if (!created.ok) continue; // left unmarked: tried again on the next check
+          done.push(item.messageId);
           if (created.id) added.push(created.id);
           seen.push({ storeName: item.merchant, purchasePrice: item.total, product_date: item.date });
         }
+        if (done.length) markGmailSeen(done);
         if (seen.length) {
           if (added.length) live.current.applyGmailImportedIds(added);
           await live.current.silentRefreshData(0);
@@ -89,7 +87,7 @@ export function useGmailAutoImport({ onImported, onRevoked } = {}) {
     const onVisible = () => {
       if (document.visibilityState === "visible" && Date.now() - lastRun.current > EVERY_MS) run();
     };
-    const onCheckNow = () => run({ force: true });
+    const onCheckNow = () => run({ force: true, interactive: true });
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("cat:gmail-scan-now", onCheckNow);
 

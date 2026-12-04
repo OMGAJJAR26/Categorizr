@@ -3,69 +3,51 @@
 Goal: when a user is in the web app, ask them to give Categorizr **read-only** access to their Gmail,
 so receipts in their inbox are found and added to the web app automatically.
 
-## What is built (all in this repo)
+## What is built (all in the web app)
 
-**Web app (`Frontend/`)**
-- **Integrations window → Email Receipts → Gmail.** "Connect Gmail" shows a short explanation first
-  (read-only, only receipts are kept, disconnect any time, Privacy Policy link), then goes to Google.
-  When connected it shows the address, "last checked", **Check for new receipts now** and Disconnect.
-- **Home page prompt.** A dismissible banner, shown only when the server answers and the user is not connected.
-- **Auto-import** (`hooks/useGmailAutoImport.js`): once connected, the home page asks the server for new
-  receipt emails when it opens, every 10 minutes while open, when the tab is shown again, and on
-  "Check now". Each one becomes a **draft receipt** with the date, merchant (Miscellaneous if unknown)
-  and total, and lands in **Needs Review**. A toast says how many arrived.
-- **Badge.** Receipts added this way show **"Needs Review - Auto-Imported"**. eReceipts that arrive by
-  email (username@categorizr.com) and receipts from the multiple-receipt upload keep plain **"Needs Review"**.
-- **No duplicates**, three layers: the server never hands out the same Gmail message twice; it also
-  skips the same shop + day + amount arriving in two emails; and the web app skips anything that
-  already matches a receipt in the user's list.
+The web app reads Gmail **directly from the browser**, so no backend work is needed.
 
-**Node service (`server/`)** - routes under `/api/integrations/gmail`, tests in `server/test/`
-(`npm test`). Every call except Google's callback needs the user's own session token (`Accesstoken`
-header); the service asks the Categorizr backend whose token it is, so one user can never reach
-another's mailbox. The user id in a URL is never trusted.
+- **Sign-in:** Google Identity Services opens Google's own window where the user allows read-only access.
+  The page gets a short-lived access token (about an hour), kept in memory only. There is no client secret,
+  no refresh token and no server in the middle. Code: `Frontend/src/api/gmailClient.js`.
+- **Integrations window → Email Receipts → Gmail.** "Connect Gmail" explains first (read-only, only receipts
+  are kept, disconnect any time, Privacy Policy link), then opens Google's window. When connected it shows
+  the address, "last checked", **Check for new receipts now** and Disconnect (which asks Google to end the access).
+- **Home page prompt.** A dismissible invitation to connect; after connecting it checks right away.
+- **Auto-import** (`hooks/useGmailAutoImport.js`): the home page checks Gmail when it opens, every 10 minutes
+  while open, when the tab is shown again, and on "Check now". Each receipt email becomes a **draft receipt**
+  with the date, merchant (Miscellaneous if unknown) and total, in **Needs Review**. When Google needs a tap to
+  renew access, a **Check Gmail** button appears.
+- **Badge.** Imported receipts show **"Needs Review - Auto-Imported"**. The receipt's note starts with
+  `Imported from Gmail`, which is saved with the receipt, so it shows on every device and mobile can read it.
+  eReceipts by email (username@categorizr.com) and multi-receipt uploads keep plain **"Needs Review"**.
+- **No duplicates:** the emails already read are remembered on the device, and a receipt whose shop, day and
+  amount match one already in the account (kept on the server) is never added again.
 
-| Call | Purpose |
-| --- | --- |
-| `POST /connect-url` `{return_url}` | returns Google's consent link (state is signed and expires in 10 minutes) |
-| `GET /callback` | Google redirects here; stores the encrypted refresh token; sends the browser back to `?gmail=connected` or `?gmail=error&reason=` |
-| `GET /status` | `{success, connected, email, lastScanAt}`; `503 not_configured` until the Google keys are set (the app then says "Coming soon") |
-| `DELETE /disconnect` | revokes the token at Google and deletes the connection |
-| `POST /scan` `{force?}` | finds new receipt emails, reserves each, returns `{items:[{claimId, merchant, total, date}]}` (at most one scan per 5 minutes unless forced) |
-| `POST /confirm` `{claimId, receiptId}` | the web app created the receipt (`receiptId` `"0"` = it was already there) |
-| `POST /release` `{claimId}` | the web app could not create it; it is offered again next time |
-| `GET /imported-receipts` | ids of receipts created from Gmail (drives the badge) |
+**How an email becomes a receipt** (`utils/gmailParser.js`, no AI, so no email text leaves the browser):
+Gmail search for receipt-like mail (not Promotions) from the last 30 days on the first check, then only newer
+mail; the **total** is the labelled "Grand total / Amount paid / Total" (an email with no total is skipped);
+the **date** is the "Order date / Date" in the text, else the email's own date; the **merchant** is the
+sender's name cleaned up (PayPal/Square/Stripe receipts use the name in the subject), else the domain, else
+"Miscellaneous". US dollars only; other currencies are skipped. Receipts that exist only as a PDF/image
+attachment are not read, and some unusual layouts will be missed or show the wrong total; the user checks
+every receipt under Needs Review before saving.
 
-**How an email becomes a receipt** (`services/gmailParser.js`, no AI, so no email text leaves our servers):
-Gmail search for receipt-like mail (not Promotions) from the last 30 days on the first scan, then only
-new mail; the **total** is the labelled "Grand total / Amount paid / Total" (an email with no total is
-skipped); the **date** is the "Order date / Date" in the text, else the email's own date; the
-**merchant** is the sender's name cleaned up (PayPal/Square/Stripe receipts use the name in the subject),
-else the domain, else "Miscellaneous". US dollars only for now; other currencies are skipped.
-Limits of this first version: receipts that exist only as a PDF/image attachment are not read, and
-some unusual layouts will be missed or show the wrong total; the user checks every receipt under
-Needs Review before saving. Better reading (attachments, an AI pass) can be added later.
+## To switch it on (the Google account owner, about 15 minutes)
+1. Google Cloud Console: enable the **Gmail API**; OAuth consent screen with scope `gmail.readonly`
+   (while unverified, add testers' Gmail addresses as Test users, maximum 100).
+2. Credentials → OAuth client ID → **Web application**. Under **Authorized JavaScript origins** add every
+   address the app runs on (for example `https://categorizr-staging.vercel.app`, `https://app.categorizr.com`,
+   `http://localhost:5173`). No redirect URI is needed.
+3. Set `VITE_GOOGLE_CLIENT_ID` (the Client ID, ending `.apps.googleusercontent.com`; it is public) in the
+   Vercel project and redeploy. Until then Gmail says "Coming soon".
+4. Public launch needs Google's verification and the CASA security review (next section).
 
-**Tables** (`server/sql/tbl_gmail.sql`, also created on first use): `tbl_gmail_connection` (refresh token
-AES-256-GCM encrypted) and `tbl_gmail_imported_message` (one row per Gmail message ever looked at:
-state, fingerprint, the Categorizr receipt id). No email text is stored.
-
-## To switch it on (needs the Google account owner)
-1. Google Cloud project: enable the **Gmail API**; OAuth consent screen with scope `gmail.readonly`;
-   create an OAuth client of type *Web application* with the redirect URI
-   `https://<node-host>/api/integrations/gmail/callback`. While unverified, add the testers' Gmail
-   addresses as Test users (max 100).
-2. Set on the Node host: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REDIRECT_URI`,
-   `GMAIL_TOKEN_KEY` (long random string; losing it disconnects everyone), plus the existing `DB_*`
-   variables. Optional: `PHP_API_BASE`, `GMAIL_SCAN_DAYS`, `GMAIL_MAX_PER_SCAN` (see `server/env.example`).
-3. Public launch needs Google's verification and the CASA security review (next section).
-
-## Known limit of this design
-Receipts are created **by the web app**, using the user's own session, because that is the only
-place the Categorizr session token exists. So new Gmail receipts are picked up when the user opens the
-web app (or the mobile app, once it does the same). A background import that works while nobody has
-the app open would need the Categorizr backend to create receipts for a user from the Node service
-(a server-side key or endpoint); decide that with the backend developer if wanted.
+## Limits of this design
+The check only runs while the web app is open, and Google may ask for a tap about once an hour to renew access
+(the "Check Gmail" button). A background import that works while nobody has the app open needs a server-side
+Gmail connection with Google's refresh token. The Node code for that (`server/` Gmail routes) is kept but
+**not used** by the web app; it can be removed or revived later.
 
 ## What Google requires (plan for this: it decides the timeline)
 - The scope is `https://www.googleapis.com/auth/gmail.readonly`. Google treats it as a **restricted

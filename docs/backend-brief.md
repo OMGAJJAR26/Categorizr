@@ -7,13 +7,11 @@
    (`getreceiptfromdatev1`, `getreceiptfromdate`, `getuserreceipt`, `getreceipthistory`,
    `getunreaduserreceipt`). It is `1` when `tbl_quickbooks_linked_receipt` has a row for that
    `fk_user_id` + `fk_receipt_id`; no new table. Already in the swagger copy. The web app reads it too.
-3. **Gmail (read-only) for eReceipts:** the Node service part is built (`server/`, see
-   `docs/gmail-integration.md`): connect, scan, tables, routes, tests. To switch it on: create the Google
-   OAuth client, set the `GMAIL_*` variables, run/allow the two tables. **For the mobile apps** to show
-   the "Needs Review - Auto-Imported" badge and sync these receipts, add `gmail_imported` ("1"/"0") to
-   every receipt like `quickbooks_linked`: "1" when `tbl_gmail_imported_message` has a row with
-   `state = 'imported'` for that `fk_user_id` + `fk_receipt_id`. Receipts themselves already sync,
-   because the web app creates them through `addReceiptv1` as drafts (`is_draft = 1`).
+3. **Gmail (read-only) for eReceipts:** done entirely in the web app (the browser signs in with Google and
+   reads Gmail itself), so **no backend code is needed**. To switch it on: create a Google OAuth client
+   (type Web application, Gmail API enabled, the site addresses under Authorized JavaScript origins), set
+   `VITE_GOOGLE_CLIENT_ID` in Vercel and redeploy (see `docs/gmail-integration.md`). Imported receipts are
+   marked by their note starting with `Imported from Gmail`, which mobile can read; no new field.
 
 4. **New payment types:** the web app now offers Checking Account, Savings Account and Line of Credit
    when adding a payment method, and sends `card_type` **9, 10 and 11** for them (0 to 8 are unchanged).
@@ -27,7 +25,7 @@
 
 # Mobile apps (iOS and Android)
 Show a green **Matched** label to the right of the cloud icon on a receipt with `statement_matched = "1"`.
-Show **"Needs Review - Auto-Imported"** instead of "Needs Review" on a draft receipt whose
-`gmail_imported = "1"` (once the backend returns it). eReceipts by email and multi-receipt uploads keep "Needs Review".
+Show **"Needs Review - Auto-Imported"** instead of "Needs Review" on a draft receipt whose `notes` start with
+`Imported from Gmail`. eReceipts by email and multi-receipt uploads keep "Needs Review".
 Show the QuickBooks badge (`docs/mobile/quickbooks-badge.png`) on any receipt with
 `quickbooks_linked = "1"`, always to the right of the "Received" and "Forwarded" badges when those show.

@@ -4,7 +4,7 @@ import { NODE_API_URL } from "../api/Axios";
 import SimpleAlertModal from "./SimpleAlertModal";
 import { getFkUserId, clearQbLinkedReceipts } from "../utils/qbStorage";
 import { trackEvent } from "../utils/analytics";
-import { disconnectGmail, getGmailStatus, startGmailConnect } from "../api/gmailApi";
+import { connectGmail, disconnectGmail, getGmailState } from "../api/gmailClient";
 
 const PRIVACY_URL = "https://categorizr.com/privacy-policy/";
 
@@ -80,7 +80,8 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
   const [quickbooksRealmId, setQuickbooksRealmId] = useState(null);
   const [quickbooksAppUrl, setQuickbooksAppUrl] = useState(QB_SANDBOX_OPEN_URL);
   const [quickbooksLoading, setQuickbooksLoading] = useState(false);
-  // Gmail (read-only) for finding eReceipts. `available` is false until the backend answers.
+  // Gmail (read-only) for finding eReceipts, read straight from the browser. `available` is false
+  // until the site has its Google client id.
   const [gmail, setGmail] = useState({ available: false, connected: false, email: "", lastScanAt: null });
   const [gmailLoading, setGmailLoading] = useState(false);
   const [gmailConsent, setGmailConsent] = useState(false);
@@ -132,19 +133,15 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     fetchXeroStatus();
   }, [open]);
 
+  const readGmail = () => {
+    const st = getGmailState();
+    setGmail({ available: st.configured, connected: st.connected, email: st.email, lastScanAt: st.lastScanAt });
+  };
+
   useEffect(() => {
-    if (!open) return undefined;
-    let alive = true;
-    setGmailLoading(true);
+    if (!open) return;
     setGmailConsent(false);
-    getGmailStatus().then((status) => {
-      if (!alive) return;
-      setGmail(status);
-      setGmailLoading(false);
-    });
-    return () => {
-      alive = false;
-    };
+    readGmail();
   }, [open]);
 
   const handleGmailContinue = async () => {
@@ -154,12 +151,17 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     }
     trackEvent("gmail_connect_started");
     setGmailLoading(true);
-    // Goes to Google (read-only access), which then returns here.
-    const result = await startGmailConnect();
+    // Google's own window asks for read-only access.
+    const result = await connectGmail();
+    setGmailLoading(false);
     if (!result.ok) {
-      setGmailLoading(false);
       setAlertMsg(result.error);
+      return;
     }
+    trackEvent("gmail_connected");
+    setGmailConsent(false);
+    readGmail();
+    window.dispatchEvent(new CustomEvent("cat:gmail-scan-now")); // look for receipts right away
   };
 
   // Ask the home page to look for new receipt emails right now.
@@ -167,13 +169,11 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     trackEvent("gmail_check_now");
     window.dispatchEvent(new CustomEvent("cat:gmail-scan-now"));
     setGmailLoading(true);
-    // The scan runs on the home page; re-read the status a moment later for "last checked".
+    // The check runs on the home page; read "last checked" again a moment later.
     setTimeout(() => {
-      getGmailStatus().then((status) => {
-        setGmail(status);
-        setGmailLoading(false);
-      });
-    }, 4000);
+      readGmail();
+      setGmailLoading(false);
+    }, 6000);
   };
 
   const handleGmailDisconnect = async () => {
@@ -183,11 +183,10 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
     setGmailLoading(true);
     const result = await disconnectGmail();
     setGmailLoading(false);
-    if (result.ok) {
-      trackEvent("integration_disconnected", { provider: "gmail" });
-      setGmail((g) => ({ ...g, connected: false, email: "", lastScanAt: null }));
-    } else {
-      setAlertMsg(result.error);
+    trackEvent("integration_disconnected", { provider: "gmail" });
+    readGmail();
+    if (!result.revoked) {
+      setAlertMsg("Gmail is disconnected here. To remove Categorizr's access completely, open your Google Account > Security > Third-party access and remove Categorizr.");
     }
   };
 
@@ -364,7 +363,7 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
                 <p className="mb-2 font-semibold text-slate-800">Before you continue</p>
                 <ul className="list-disc space-y-1 pl-4">
                   <li><strong>Read-only.</strong> Categorizr can read your email to find receipts. It can never send, delete or change anything in your Gmail.</li>
-                  <li><strong>Only receipts are kept.</strong> We add the receipts we find to your account; the rest of your email is not stored.</li>
+                  <li><strong>Only receipts are kept.</strong> Your email is read in this browser and only the receipts we find are added to your account; the rest of your email is not stored. You may need to tap “Check Gmail” now and then so Google can renew access.</li>
                   <li><strong>You're in control.</strong> Disconnect any time here, or remove access in your Google Account settings.</li>
                 </ul>
                 <p className="mt-2">

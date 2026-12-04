@@ -17,6 +17,8 @@
 //   badge is right the moment the list loads after a re-login
 // - cat_stmt_matched_<uid> / cat_stmt_rejected_<uid> : receipts matched to a statement line, and
 //   suggestions the user turned down
+// - cat_gmail_conn_<uid> / cat_gmail_seen_<uid> : the connected Gmail address and the emails already
+//   looked at, so a re-login does not import the same receipts again
 const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "cat_seen_forwards_",
   "cat_synced_forwards_",
@@ -26,6 +28,8 @@ const PRESERVED_LOCALSTORAGE_PREFIXES = [
   "cat_gmail_imported_",
   "cat_stmt_matched_",
   "cat_stmt_rejected_",
+  "cat_gmail_conn_",
+  "cat_gmail_seen_",
 ];
 export { PRESERVED_LOCALSTORAGE_PREFIXES };
 

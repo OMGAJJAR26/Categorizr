@@ -81,6 +81,7 @@ import { normalizeUserResponse } from "../utils/userUtils";
 import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
 import { loadGmailImportedIds, saveGmailImportedIds } from "../utils/gmailImported";
 import { loadStatementMatchedIds, saveStatementMatchedIds } from "../utils/statementMatchedIds";
+import { gmailImportNote, isGmailImportedNote } from "../utils/gmailLocal";
 import { trackEvent } from "../utils/analytics";
 
 const DataContext = createContext();
@@ -1684,7 +1685,8 @@ export const DataProvider = ({ children }) => {
         receiptsWithIntegrations = formattedReceiptsDeduped.map((r) => {
           let next = r;
           if (qbIdSet.has(r.id?.toString()) || isServerQuickbooksLinked(r)) next = { ...next, quickbooksLinked: true };
-          if (gmailIdSet.has(r.id?.toString())) next = { ...next, gmailImported: true };
+          // Created from Gmail on this or another device: the mark is saved in the receipt's notes.
+          if (gmailIdSet.has(r.id?.toString()) || isGmailImportedNote(r.notes)) next = { ...next, gmailImported: true };
           if (stmtIdSet.has(r.id?.toString())) next = { ...next, statementMatched: true };
           return next;
         });
@@ -2953,6 +2955,8 @@ setMerchantsWithImages(
         "",
         fkUserId
       );
+      // The note is saved with the receipt, so every device (and mobile) can tell where it came from.
+      payload.notes = gmailImportNote(item.subject);
       const resp = await fetch(`${BASE_URL}/receipt/addReceiptv1`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accesstoken: token },
