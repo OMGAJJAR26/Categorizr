@@ -187,7 +187,20 @@ export async function scanGmail({ force = false, interactive = false } = {}) {
       const message = extractMessage(await gmailGet(`/messages/${id}`, { format: "full" }));
       const parsed = parseReceiptEmail(message);
       if (!parsed) notReceipts.push(id);
-      else items.push({ messageId: id, subject: message.subject, merchant: parsed.merchant, total: parsed.total, date: parsed.date });
+      else {
+        items.push({
+          messageId: id,
+          subject: message.subject,
+          merchant: parsed.merchant,
+          total: parsed.total,
+          date: parsed.date,
+          domain: parsed.domain,
+          payment: parsed.payment,
+          taxes: parsed.taxes,
+          category: parsed.category,
+          attachment: parsed.attachment,
+        });
+      }
     }
     if (notReceipts.length) addSeenMessageIds(notReceipts);
     // Everything found was handled: the next check only looks at newer mail.
@@ -200,6 +213,23 @@ export async function scanGmail({ force = false, interactive = false } = {}) {
       return { ok: false, error: "access_removed" };
     }
     return { ok: false, error: "gmail" };
+  }
+}
+
+// The receipt file attached to an email (a PDF or picture picked by the parser), as a File ready to
+// upload with the receipt, or null when it cannot be fetched. Needs a valid token (right after a scan).
+export async function fetchGmailAttachment(item) {
+  const a = item?.attachment;
+  if (!a?.attachmentId || !tokenValid()) return null;
+  try {
+    const data = await gmailGet(`/messages/${item.messageId}/attachments/${a.attachmentId}`);
+    const b64 = String(data.data || "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!b64) return null;
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new File([bytes], a.filename || "receipt", { type: a.mimeType });
+  } catch {
+    return null;
   }
 }
 

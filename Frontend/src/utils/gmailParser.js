@@ -68,10 +68,26 @@ export function extractMessage(msg) {
   let plain = "";
   let html = "";
   let hasAttachment = false;
+  const attachments = [];
   const walk = (part) => {
     if (!part) return;
     const type = String(part.mimeType || "").toLowerCase();
-    if (part.filename) hasAttachment = true;
+    if (part.filename) {
+      hasAttachment = true;
+      const partHeaders = {};
+      (part.headers || []).forEach((h) => {
+        partHeaders[String(h.name).toLowerCase()] = String(h.value || "");
+      });
+      if (part.body?.attachmentId) {
+        attachments.push({
+          filename: part.filename,
+          mimeType: type,
+          size: Number(part.body.size) || 0,
+          attachmentId: part.body.attachmentId,
+          inline: !!partHeaders["content-id"] && !/attachment/i.test(partHeaders["content-disposition"] || ""),
+        });
+      }
+    }
     if (part.body?.data) {
       if (type === "text/plain") plain += `${decodeBase64Url(part.body.data)}\n`;
       else if (type === "text/html") html += `${decodeBase64Url(part.body.data)}\n`;
@@ -87,6 +103,7 @@ export function extractMessage(msg) {
     dateHeader: headers.date || "",
     text,
     hasAttachment,
+    attachments,
   };
 }
 
@@ -243,6 +260,131 @@ export function findMerchant(from, subject) {
   return MISCELLANEOUS;
 }
 
+// ── Payment method ──────────────────────────────────────────────────────────────────────
+
+const BRANDS = [
+  ["Visa", /visa/i],
+  ["MasterCard", /master ?card/i],
+  ["American Express", /american express|amex/i],
+  ["Discover", /discover/i],
+  ["Diners Club", /diners/i],
+  ["PayPal", /paypal/i],
+];
+const PAYMENT_RE =
+  /(visa|master ?card|american express|amex|discover|diners club|paypal|debit card|credit card|card)[^\n\d]{0,30}?(?:ending(?: in)?|last (?:4|four)(?: digits)?(?: of)?|[*•·●]+|x{2,}|#)\s*[:-]?\s*(\d{4})\b/i;
+
+// { brand, last4 } from lines like "Visa ending in 4242" or "Paid with Mastercard •••• 1111".
+// `brand` is the card brand as the app names it, or "" when the email only says "card".
+export function findPayment(text) {
+  const m = PAYMENT_RE.exec(String(text));
+  if (!m) return null;
+  const hit = BRANDS.find(([, re]) => re.test(m[1]));
+  return { brand: hit ? hit[0] : "", last4: m[2] };
+}
+
+// ── Taxes ───────────────────────────────────────────────────────────────────────────────
+
+const TAX_NAMES = {
+  "sales tax": "Sales Tax",
+  "state tax": "State Tax",
+  "city tax": "City Tax",
+  "total tax": "Tax",
+  tax: "Tax",
+  gst: "GST",
+  hst: "HST",
+  pst: "PST",
+  qst: "QST",
+  vat: "VAT",
+};
+const TAX_LINE = /^(sales tax|state tax|city tax|total tax|gst|hst|pst|qst|vat|tax)\b([^\n]*)$/i;
+
+// [{ name, amountCents, rate }] from lines such as "Sales Tax (8.5%): $2.40" or "GST $1.00".
+// `rate` (percent) is "" when the email does not say it.
+export function findTaxes(text) {
+  const out = [];
+  const seen = new Set();
+  String(text).split("\n").forEach((raw) => {
+    const m = TAX_LINE.exec(raw.trim());
+    if (!m) return;
+    const name = TAX_NAMES[m[1].toLowerCase()];
+    const cents = amountIn(m[2]);
+    if (!name || cents === null || seen.has(name)) return;
+    const rate = /(\d+(?:\.\d+)?)\s*%/.exec(m[2]);
+    seen.add(name);
+    out.push({ name, amountCents: cents, rate: rate ? rate[1] : "" });
+  });
+  return out;
+}
+
+export function findSubtotalCents(text) {
+  const m = /^sub\s?-?total\b([^\n]*)$/im.exec(String(text));
+  return m ? amountIn(m[1]) : null;
+}
+
+// ── Category ────────────────────────────────────────────────────────────────────────────
+// A first guess at the expense category from the shop and the email. The app prefers the category
+// the user already uses for that shop; this only decides when there is no history.
+export const CATEGORY_GUESSES = [
+  { name: "Transportation", pattern: /\b(uber|lyft|taxi|cab|rideshare|ride|parking|toll|transit|metro|train)\b/i },
+  { name: "Travel", pattern: /\b(flight|airline|airfare|itinerary|boarding|hotel|airbnb|booking|reservation|car rental|delta|united airlines|southwest)\b/i },
+  { name: "Fuel", pattern: /\b(fuel|gasoline|gas station|shell|chevron|exxon|mobil|bp)\b/i },
+  { name: "Restaurants", pattern: /\b(restaurant|dining|doordash|grubhub|ubereats|uber eats|cafe|café|coffee|starbucks|pizza|takeout|bakery|diner)\b/i },
+  { name: "Groceries", pattern: /\b(grocery|groceries|instacart|whole foods|kroger|safeway|trader joe)\b/i },
+  { name: "Software", pattern: /\b(software|subscription|saas|adobe|microsoft|dropbox|zoom|github|slack|notion|license|licence|cloud)\b/i },
+  { name: "Office Supplies", pattern: /\b(office|staples|stationery|supplies|printer|paper)\b/i },
+  { name: "Utilities", pattern: /\b(electric|utility|utilities|water bill|internet|broadband|phone bill|wireless)\b/i },
+  { name: "Medical", pattern: /\b(pharmacy|clinic|medical|dental|doctor|walgreens|cvs)\b/i },
+  { name: "Shopping", pattern: /\b(amazon|walmart|target|ebay|etsy|order|shipped|shipment)\b/i },
+];
+
+export function guessCategory(merchant, subject, text) {
+  const hay = `${merchant}\n${subject}\n${String(text).slice(0, 1500)}`;
+  const hit = CATEGORY_GUESSES.find((g) => g.pattern.test(hay));
+  return hit ? hit.name : "";
+}
+
+// ── Attachment ──────────────────────────────────────────────────────────────────────────
+
+const ATTACHMENT_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+const NOT_A_RECEIPT_FILE = /^(image\d{2,}|logo|signature|spacer|icon|pixel|banner|facebook|twitter|linkedin|instagram|outlook-|~wrd)/i;
+const MIN_ATTACHMENT = 8 * 1024; // smaller files are logos and tracking pixels
+const MAX_ATTACHMENT = 10 * 1024 * 1024;
+
+const attachmentType = (a) => {
+  const t = String(a.mimeType || "").toLowerCase();
+  if (ATTACHMENT_TYPES.has(t)) return t;
+  if (t === "application/octet-stream" && /\.pdf$/i.test(a.filename || "")) return "application/pdf";
+  return "";
+};
+
+// The one attachment worth keeping with the receipt (a PDF first, else the largest image), or null.
+// Logos, signatures and other inline pictures are skipped.
+export function pickAttachment(attachments) {
+  const ok = (attachments || [])
+    .map((a) => ({ ...a, type: attachmentType(a) }))
+    .filter((a) => a.type && !a.inline && a.attachmentId && a.size >= MIN_ATTACHMENT && a.size <= MAX_ATTACHMENT && !NOT_A_RECEIPT_FILE.test(a.filename || ""));
+  if (!ok.length) return null;
+  ok.sort((a, b) => (b.type === "application/pdf") - (a.type === "application/pdf") || b.size - a.size);
+  const { filename, type, size, attachmentId } = ok[0];
+  return { filename, mimeType: type, size, attachmentId };
+}
+
+// ── Logo ────────────────────────────────────────────────────────────────────────────────
+
+const FREE_MAIL = /^(gmail|googlemail|yahoo|outlook|hotmail|live|msn|icloud|me|aol|proton|protonmail|mail|gmx|zoho|yandex)\./i;
+
+// The shop's own website (uber.com), from the sender address, or "" when the sender is a free
+// mail service or a payment processor (their domain says nothing about the shop).
+export function brandDomain(from) {
+  const { domain } = parseFrom(from);
+  if (!domain || PROCESSOR_DOMAINS.test(`${domain}.`)) return "";
+  const parts = domain.split(".").filter(Boolean);
+  if (parts.length < 2) return "";
+  const keep = parts.length >= 3 && SECOND_LEVEL_TLDS.test(parts[parts.length - 2]) && parts[parts.length - 1].length === 2 ? 3 : 2;
+  const registrable = parts.slice(-keep).join(".");
+  return FREE_MAIL.test(registrable) ? "" : registrable;
+}
+
 // ── Putting it together ─────────────────────────────────────────────────────────────────
 
 const RECEIPT_WORDS =
@@ -262,7 +404,7 @@ export function receiptFingerprint(merchant, unixSeconds, cents) {
 
 // -> null when the email is not a receipt we can use, else
 //    { merchant, totalCents, total, date (unix seconds), fingerprint }
-export function parseReceiptEmail({ from, subject, dateHeader, text }, nowMs = Date.now()) {
+export function parseReceiptEmail({ from, subject, dateHeader, text, attachments }, nowMs = Date.now()) {
   const body = String(text || "");
   if (NOT_RECEIPT_SUBJECT.test(String(subject || ""))) return null;
   if (!RECEIPT_WORDS.test(`${subject}\n${body.slice(0, 4000)}`)) return null;
@@ -272,11 +414,23 @@ export function parseReceiptEmail({ from, subject, dateHeader, text }, nowMs = D
   const date = findDate(body, dateHeader, nowMs);
   if (date === null) return null;
   const merchant = findMerchant(from, subject);
+  const subtotalCents = findSubtotalCents(body);
+  let taxes = findTaxes(body).filter((t) => t.amountCents < totalCents);
+  // One tax line and a subtotal: the rate is the tax over the subtotal.
+  if (taxes.length === 1 && !taxes[0].rate && subtotalCents) {
+    taxes = [{ ...taxes[0], rate: String(Math.round((taxes[0].amountCents / subtotalCents) * 10000) / 100) }];
+  }
   return {
     merchant,
     totalCents,
     total: (totalCents / 100).toFixed(2),
     date,
     fingerprint: receiptFingerprint(merchant, date, totalCents),
+    domain: brandDomain(from),
+    payment: findPayment(body),
+    taxes,
+    subtotalCents,
+    category: guessCategory(merchant, subject, body),
+    attachment: pickAttachment(attachments),
   };
 }

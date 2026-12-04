@@ -10,7 +10,8 @@ const uid = () => localStorage.getItem("fk_user_id") || "anon";
 const connKey = () => `cat_gmail_conn_${uid()}`;
 const seenKey = () => `cat_gmail_seen_${uid()}`;
 
-export const MIN_SCAN_GAP_MS = 5 * 60 * 1000;
+// The page checks every 2 minutes; a little under that so a check is never skipped by a few seconds of drift.
+export const MIN_SCAN_GAP_MS = 90 * 1000;
 const MAX_SEEN = 5000;
 
 // ── The mark on an imported receipt ─────────────────────────────────────────────────────

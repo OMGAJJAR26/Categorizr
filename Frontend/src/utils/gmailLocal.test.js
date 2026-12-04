@@ -33,10 +33,10 @@ test("the connection is kept per user and can be cleared", () => {
   assert.equal(g.loadGmailConnection(), null);
 });
 
-test("a scan is due after five minutes, or when forced", () => {
+test("a scan is due after 90 seconds, or when forced", () => {
   assert.equal(g.isScanDue(0, 1_000_000), true);
-  assert.equal(g.isScanDue(1_000_000, 1_000_000 + 4 * 60_000), false);
-  assert.equal(g.isScanDue(1_000_000, 1_000_000 + 5 * 60_000), true);
+  assert.equal(g.isScanDue(1_000_000, 1_000_000 + 60_000), false);
+  assert.equal(g.isScanDue(1_000_000, 1_000_000 + 90_000), true);
   assert.equal(g.isScanDue(1_000_000, 1_000_001, true), true);
 });
 

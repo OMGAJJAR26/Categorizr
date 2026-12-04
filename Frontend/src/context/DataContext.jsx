@@ -82,6 +82,7 @@ import { isServerQuickbooksLinked } from "../utils/quickbooksLinked";
 import { loadGmailImportedIds, saveGmailImportedIds } from "../utils/gmailImported";
 import { loadStatementMatchedIds, saveStatementMatchedIds } from "../utils/statementMatchedIds";
 import { gmailImportNote, isGmailImportedNote } from "../utils/gmailLocal";
+import { faviconUrl, findExistingMerchant, findTaxDefinition, looseMerchantKey, pickCategory } from "../utils/gmailResolve";
 import { trackEvent } from "../utils/analytics";
 
 const DataContext = createContext();
@@ -95,6 +96,9 @@ const _senderReceiptFetchCache = new Map();
 // list, find nothing, and both POST — creating duplicate rows (two "Bose"
 // merchants / two "22wwebapp" categories seen ~0.07s apart). These locks make the
 // second caller skip creation. Cleared once the create settles.
+// Tax types the Gmail import added this session (lower-case name -> saved tax), so receipts imported in the
+// same batch do not add the same tax type again before the list refreshes.
+const _gmailTaxTypesAdded = new Map();
 const _forwardMerchantCreateLocks = new Set();
 const _forwardCategoryCreateLocks = new Set();
 const onlyDigits = (s) => (s ?? "").toString().replace(/\D/g, "");
@@ -2938,39 +2942,145 @@ setMerchantsWithImages(
     };
   };
 
-  // One receipt found in the user's Gmail -> one draft ("Needs Review"). `item` is what the Node
-  // service returned: { merchant, total, date (unix seconds) }. Resolves { ok, id } where `id` is
-  // the new receipt's id when the server returned it.
-  const addGmailDraft = async (item) => {
+  // One receipt found in the user's Gmail -> one draft ("Needs Review"). `item` is what the Gmail
+  // scan returned: { merchant, total, date (unix seconds), subject, domain, payment, taxes, category,
+  // attachment }. `file` is the email's attached receipt (PDF or picture), if there was one.
+  //
+  // It reuses what the user already has and adds only what is missing:
+  //   merchant         the user's own spelling and logo; a new shop gets a logo (starter list, else the
+  //                    shop's site icon) and is added to the merchant list;
+  //   payment method   the saved card with the same last four digits; a new card is added;
+  //   category         the one the user already uses for that shop, else an existing one that fits,
+  //                    else a new one;
+  //   tax types        matched by name; a new tax type is added with its rate.
+  // Resolves { ok, id, attached }: `id` is the new receipt's id when the server returned it.
+  const addGmailDraft = async (item, { file = null } = {}) => {
     const token = localStorage.getItem("token");
     const fkUserId = parseInt(localStorage.getItem("fk_user_id")) || 0;
-    if (!token) return { ok: false, id: null };
+    if (!token) return { ok: false, id: null, attached: false };
     try {
+      // Merchant: the user's own record (and logo) when there is one.
+      const known = [
+        ...(apiMerchants || []).map((m) => ({ name: m.store_name, logo: m.store_image_url || "" })),
+        ...(merchantsWithImages || []).map((m) => ({ name: m.name, logo: m.image || "" })),
+      ];
+      const existing = findExistingMerchant(item.merchant, known);
+      const merchantName = existing?.name || item.merchant;
+      const merchantKey = looseMerchantKey(merchantName);
+      const logo =
+        known.filter((m) => looseMerchantKey(m.name) === merchantKey).map((m) => m.logo).find(Boolean) ||
+        DEFAULT_MERCHANTS_WITH_LOGOS.find((d) => looseMerchantKey(d.name) === merchantKey)?.image ||
+        (merchantKey && merchantKey !== "miscellaneous" ? faviconUrl(item.domain) : "");
+
+      // Expense category.
+      const category = pickCategory({
+        merchant: merchantName,
+        categories: (apiExpenseCategories || []).map((c) => c.expense_category_name),
+        receipts,
+        guess: item.category,
+      });
+
+      // Payment method: the brand and last four digits the email shows. A card named only by its last
+      // four digits is used when exactly one saved card ends that way.
+      let paymentText = "";
+      const pay = item.payment;
+      if (pay?.last4) {
+        if (pay.brand) paymentText = `${pay.brand} *${pay.last4}`;
+        else {
+          const sameEnding = (apiPaymentMethods || []).filter((pm) => getLast4FromPaymentApiRecord(pm) === pay.last4);
+          if (sameEnding.length === 1) paymentText = `${getBrandFromPaymentApiRecord(sameEnding[0]) || "Other"} *${pay.last4}`;
+        }
+      }
+
+      // The email's attachment goes up first; its address is saved with the receipt.
+      let mediaUrl = "";
+      if (file) {
+        try {
+          mediaUrl = await uploadSingleFileToMedia(file, token);
+        } catch {
+          mediaUrl = ""; // the receipt is still added, without the file
+        }
+      }
+
+      // Tax types: found by name, else added now so each tax line can point at its tax type.
+      const taxLines = [];
+      for (const t of item.taxes || []) {
+        const key = String(t.name).toLowerCase();
+        let def = findTaxDefinition(t.name, taxData) || _gmailTaxTypesAdded.get(key) || null;
+        if (!def) {
+          try {
+            const saved = await addTax({ tax_name: t.name, tax_rate: t.rate || "0", fk_user_id: fkUserId });
+            def = saved && typeof saved === "object" && !saved.code ? saved : null;
+            if (def) _gmailTaxTypesAdded.set(key, def); // the next receipt of this batch must not add it again
+          } catch {
+            def = null;
+          }
+        }
+        taxLines.push({
+          id: 0,
+          fk_user_id: fkUserId,
+          fk_receipt_id: 0,
+          fk_tax_id: parseInt(def?.id) || 0,
+          tax_name: def?.tax_name || t.name,
+          tax_rate: String(def?.tax_rate ?? (t.rate || "0")),
+          tax_amount: (t.amountCents / 100).toFixed(2),
+          created: 0,
+          updated: 0,
+        });
+      }
+
       const payload = buildDraftPayloadFromParsed(
         {
-          merchantName: item.merchant,
+          merchantName,
           total: item.total,
           purchaseDate: new Date(Number(item.date) * 1000).toISOString(),
+          paymentMethod: paymentText,
+          merchantLogo: logo,
         },
-        "",
+        mediaUrl,
         fkUserId
       );
+      payload.expense_type = category.name;
+      payload.receipt_tax_values = taxLines;
       // The note is saved with the receipt, so every device (and mobile) can tell where it came from.
       payload.notes = gmailImportNote(item.subject);
+
+      // Add the shop, card and category to the user's lists when they are new. No receipt id is passed,
+      // so this only adds list entries and never edits a receipt.
+      try {
+        await syncForwardedReceiptData({ ...payload, id: 0, receipt_tax_values: [] });
+      } catch {
+        /* the receipt is still added; the lists catch up the next time */
+      }
+
       const resp = await fetch(`${BASE_URL}/receipt/addReceiptv1`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accesstoken: token },
         body: JSON.stringify(payload),
       });
-      if (!resp.ok) return { ok: false, id: null };
+      if (!resp.ok) return { ok: false, id: null, attached: false };
       const data = await resp.json().catch(() => null);
       // The legacy API answers some failures with HTTP 200 and { code, message }.
-      if (data && typeof data === "object" && data.code && !data.id) return { ok: false, id: null };
+      if (data && typeof data === "object" && data.code && !data.id) return { ok: false, id: null, attached: false };
       const id = data && typeof data === "object" ? data.id ?? data.receipt?.id : null;
-      return { ok: true, id: id && String(id) !== "0" ? String(id) : null };
+      return { ok: true, id: id && String(id) !== "0" ? String(id) : null, attached: !!mediaUrl };
     } catch {
-      return { ok: false, id: null };
+      return { ok: false, id: null, attached: false };
     }
+  };
+
+  // After a batch of Gmail imports: refresh the list. Uploading a file attaches it to every receipt, so
+  // when files were uploaded the server's media is cleaned up first (the same step multi-scan uses).
+  const finishGmailImport = async ({ attached = false } = {}) => {
+    if (attached) {
+      try {
+        await repairReceiptMediaOnServer({ force: true });
+        return;
+      } catch {
+        /* fall back to a plain refresh */
+      }
+    }
+    await silentRefreshData(0);
   };
 
   const scanReceiptsToDrafts = useCallback(async (files, { onProgress } = {}) => {
@@ -4184,6 +4294,7 @@ setMerchantsWithImages(
         silentRefreshData,
         scanReceiptsToDrafts,
         addGmailDraft,
+        finishGmailImport,
         applyGmailImportedIds,
         setStatementMatchedIds,
         markRecoveryEmailVerified,

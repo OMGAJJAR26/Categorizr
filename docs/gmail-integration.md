@@ -14,13 +14,24 @@ The web app reads Gmail **directly from the browser**, so no backend work is nee
   are kept, disconnect any time, Privacy Policy link), then opens Google's window. When connected it shows
   the address, "last checked", **Check for new receipts now** and Disconnect (which asks Google to end the access).
 - **Home page prompt.** A dismissible invitation to connect; after connecting it checks right away.
-- **Auto-import** (`hooks/useGmailAutoImport.js`): the home page checks Gmail when it opens, every 10 minutes
+- **Auto-import** (`hooks/useGmailAutoImport.js`): the home page checks Gmail when it opens, every 2 minutes
   while open, when the tab is shown again, and on "Check now". Each receipt email becomes a **draft receipt**
   with the date, merchant (Miscellaneous if unknown) and total, in **Needs Review**. When Google needs a tap to
   renew access, a **Check Gmail** button appears.
 - **Badge.** Imported receipts show **"Needs Review - Auto-Imported"**. The receipt's note starts with
   `Imported from Gmail`, which is saved with the receipt, so it shows on every device and mobile can read it.
   eReceipts by email (username@categorizr.com) and multi-receipt uploads keep plain **"Needs Review"**.
+- **Fits what the user already has** (`addGmailDraft` in `DataContext.jsx`, rules in `utils/gmailResolve.js`):
+  - **Merchant:** the user's own record is used (their spelling and logo). A new shop is added with a logo
+    (the starter-list logo, else the shop's website icon) and joins the merchant list.
+  - **Payment method:** the saved card with the same brand and last four digits (read from lines such as
+    "Visa ending in 4242"); a new card is added with its brand logo.
+  - **Expense category:** the category the user already uses for that shop; else an existing category that
+    fits a first guess (Travel, Restaurants, Software ...); else the guess is added as a new category.
+  - **Tax types:** matched by name (Sales Tax, GST, HST ...); a new tax type is added with its rate, and each
+    tax line on the receipt points at it.
+  - **Attachment:** a receipt PDF or picture attached to the email (logos and signatures are skipped; a PDF
+    is preferred, 8 KB to 10 MB) is uploaded and attached to the receipt automatically.
 - **No duplicates:** the emails already read are remembered on the device, and a receipt whose shop, day and
   amount match one already in the account (kept on the server) is never added again.
 
