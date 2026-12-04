@@ -2018,6 +2018,9 @@ definitions:
           - "6"
           - "7"
           - "8"
+          - "9"
+          - "10"
+          - "11"
         description: |
           0 => American Express  
           1 => MasterCard  
@@ -2027,7 +2030,10 @@ definitions:
           5 => Diners Club  
           6 => PayPal  
           7 => Cash  
-          8 => Other
+          8 => Other  
+          9 => Checking Account  
+          10 => Savings Account  
+          11 => Line of Credit
       card_issuer_name:
         type: string
         description: card issuer name  

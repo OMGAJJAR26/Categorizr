@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="60" viewBox="0 0 84 60" role="img" aria-label="LOC">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a18ce9"/>
+      <stop offset="1" stop-color="#4c39a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="84" height="60" rx="6" fill="url(#g)"/>
+  <text x="42" y="39" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff" letter-spacing="0.5">LOC</text>
+</svg>

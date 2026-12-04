@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { clearAuthLocalStorage, clearLocalDataForUserSwitch } from "../utils/authStorage";
+import { BANK_ACCOUNT_TYPES, sortPaymentTypes } from "../utils/cardTypes";
 import { deleteAccountOnServer } from "../utils/deleteAccount";
 import { SettingsPanelSkeleton } from "../components/skeleton/SettingsSkeleton";
 import { NOTICE_ACCOUNT_DELETED, NOTICE_SESSION_ENDED } from "../utils/authNotices";
@@ -150,7 +151,8 @@ const normalizePaymentDisplayKey = (value) => {
   return last4 ? `${base} *${last4}`.toLowerCase() : base.toLowerCase();
 };
 
-const PAYMENT_CARD_TYPES = [
+// Offered in the same order as the mobile apps (see PAYMENT_TYPE_ORDER in utils/cardTypes.js).
+const PAYMENT_CARD_TYPES = sortPaymentTypes([
   { name: "Visa",             logo: visaLogo },
   { name: "MasterCard",       logo: mastercardLogo },
   { name: "American Express", logo: amexLogo },
@@ -158,8 +160,9 @@ const PAYMENT_CARD_TYPES = [
   { name: "Diners Club",      logo: dinersLogo },
   { name: "PayPal",           logo: paypalLogo },
   { name: "Debit Card",       logo: debitLogo },
+  ...BANK_ACCOUNT_TYPES.map((b) => ({ name: b.name, logo: b.logo })),
   { name: "Other",            logo: creditDebitCardIcon },
-];
+]);
 
 const DEFAULT_PAYMENT_CARD_MAP = {
   "American Express": "American Express",

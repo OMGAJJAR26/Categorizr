@@ -3529,6 +3529,9 @@ setMerchantsWithImages(
         "Diners Club": "/payment-logos/DinersClub.png",
         Cash: "/payment-logos/Cash.jpg",
         "Debit Card": "/payment-logos/DebitCard.webp",
+        "Checking Account": "/payment-logos/CheckingAccount.svg",
+        "Savings Account": "/payment-logos/SavingsAccount.svg",
+        "Line of Credit": "/payment-logos/LineOfCredit.svg",
         Other: "/payment-logos/Creditdebitcardicon.jpg",
       };
       // If the receipt carries an explicit logo URL that matches a known brand,

@@ -1,5 +1,7 @@
 /** Shared helpers for payment method display, edit prefill, and storage. */
 
+import { BANK_ACCOUNT_TYPES, bankAccountTypeFromText } from "./cardTypes.js";
+
 /**
  * When true, dropdowns/filters/settings show only GET /userpaymentmethod records.
  * Toggle to false to merge receipt-derived and custom payment methods again.
@@ -67,6 +69,8 @@ export const inferCardTypeFromPayment = (value) => {
   if (v.includes("discover")) return "Discover";
   if (v.includes("diners")) return "Diners Club";
   if (v.includes("paypal")) return "PayPal";
+  const bank = bankAccountTypeFromText(v);
+  if (bank) return bank;
   if (v.includes("debit")) return "Debit Card";
   if (v.includes("cash")) return "Cash";
   return "Other";
@@ -138,6 +142,8 @@ export const CARD_TYPE_INT_TO_BRAND = {
   6: "PayPal",
   7: "Cash",
   8: "Other",
+  // Checking Account, Savings Account, Line of Credit (see cardTypes.js)
+  ...Object.fromEntries(BANK_ACCOUNT_TYPES.map((b) => [b.code, b.name])),
 };
 
 /** API enum for default_payment_category: "0" = Personal, "1" = Business, "2" = None
@@ -206,6 +212,8 @@ export const brandToCardTypeInt = (brand) => {
   if (v.includes("american") || v.includes("amex")) return 0;
   if (v.includes("master")) return 1;
   if (v.includes("visa")) return 2;
+  const bank = BANK_ACCOUNT_TYPES.find((b) => b.pattern.test(v));
+  if (bank) return bank.code;
   if (v.includes("debit")) return 3;
   if (v.includes("discover")) return 4;
   if (v.includes("diners")) return 5;

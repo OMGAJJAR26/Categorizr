@@ -1,3 +1,4 @@
+import { BANK_ACCOUNT_TYPES, bankAccountTypeFromText } from "../../utils/cardTypes";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { trackEvent } from "../../utils/analytics";
 import { formatTaxRate, taxTypeDedupKey, taxTypesMatch, getSplitReceiptMissingMessages, getDuplicateReceiptValidationMessage } from "../../utils/receiptFormatters";
@@ -2831,6 +2832,7 @@ const handleFieldChange = (field, value) => {
           if (lower.includes("discover")) return "Discover";
           if (lower.includes("diners")) return "Diners Club";
           if (lower.includes("paypal")) return "PayPal";
+          if (bankAccountTypeFromText(lower)) return bankAccountTypeFromText(lower);
           if (lower.includes("debit")) return "Debit Card";
           if (lower.includes("cash")) return "Cash";
           // Not a known brand → use the raw name as-is (custom issuer)
@@ -4220,6 +4222,8 @@ const handleSelectLogo = (index) => {
       selectedCardTypeForLogo = "Diners Club";
     } else if (cardTypeLower.includes("paypal")) {
       selectedCardTypeForLogo = "PayPal";
+    } else if (bankAccountTypeFromText(cardTypeLower)) {
+      selectedCardTypeForLogo = bankAccountTypeFromText(cardTypeLower);
     } else if (cardTypeLower.includes("debit")) {
       selectedCardTypeForLogo = "Debit Card";
     } else if (cardTypeLower === "other") {
@@ -4237,7 +4241,7 @@ const handleSelectLogo = (index) => {
       last4Final
     );
 
-    const PAYMENT_LOGOS = { Visa: Visa, MasterCard: MasterCard, "American Express": AmericanExpress, Discover: Discover, "Diners Club": DinersClub, PayPal: PayPal, "Debit Card": DebitCard, Cash: Cash, Other: Creditdebitcardicon };
+    const PAYMENT_LOGOS = { Visa: Visa, MasterCard: MasterCard, "American Express": AmericanExpress, Discover: Discover, "Diners Club": DinersClub, PayPal: PayPal, "Debit Card": DebitCard, Cash: Cash, ...Object.fromEntries(BANK_ACCOUNT_TYPES.map((b) => [b.name, b.logo])), Other: Creditdebitcardicon };
     const logoUrl = PAYMENT_LOGOS[selectedCardTypeForLogo] || "";
 
     // ── EDIT MODE ────────────────────────────────────────────────────────────
@@ -5650,6 +5654,8 @@ const handleSelectLogo = (index) => {
                 cardType = "Discover";
               else if (issuerLower.includes("diners"))
                 cardType = "Diners Club";
+              else if (bankAccountTypeFromText(issuerLower))
+                cardType = bankAccountTypeFromText(issuerLower);
               else if (issuerLower.includes("debit"))
                 cardType = "Debit Card";
               else if (issuerLower.includes("cash"))
@@ -5847,6 +5853,8 @@ const handleSelectLogo = (index) => {
                         cardType = "Discover";
                       } else if (baseName.includes("diners")) {
                         cardType = "Diners Club";
+                      } else if (bankAccountTypeFromText(baseName)) {
+                        cardType = bankAccountTypeFromText(baseName);
                       } else if (baseName.includes("debit")) {
                         cardType = "Debit Card";
                       } else if (baseName.includes("cash")) {
@@ -5876,6 +5884,8 @@ const handleSelectLogo = (index) => {
                           cardType = "Discover";
                         else if (receiptTypeLower.includes("diners"))
                           cardType = "Diners Club";
+                        else if (bankAccountTypeFromText(receiptTypeLower))
+                          cardType = bankAccountTypeFromText(receiptTypeLower);
                         else if (receiptTypeLower.includes("debit"))
                           cardType = "Debit Card";
                         else {

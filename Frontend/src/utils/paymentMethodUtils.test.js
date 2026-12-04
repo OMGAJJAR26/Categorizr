@@ -63,3 +63,20 @@ describe("payment last4 suffix handling", () => {
     assert.equal(getLast4FromPaymentApiRecord({ card_number: "4111111111117110" }), "7110");
   });
 });
+
+describe("bank account types", () => {
+  it("Checking, Savings and Line of Credit have their own card type codes", async () => {
+  const { brandToCardTypeInt, cardTypeIntToBrand, inferCardTypeFromPayment } = await import("./paymentMethodUtils.js");
+  assert.equal(brandToCardTypeInt("Checking Account"), 9);
+  assert.equal(brandToCardTypeInt("Savings Account"), 10);
+  assert.equal(brandToCardTypeInt("Line of Credit"), 11);
+  assert.equal(cardTypeIntToBrand(9), "Checking Account");
+  assert.equal(cardTypeIntToBrand("10"), "Savings Account");
+  assert.equal(cardTypeIntToBrand(11), "Line of Credit");
+  assert.equal(inferCardTypeFromPayment("Checking Account *1234"), "Checking Account");
+  assert.equal(inferCardTypeFromPayment("Line of Credit"), "Line of Credit");
+  // the existing brands keep their codes
+  assert.deepEqual(["American Express", "MasterCard", "Visa", "Debit Card", "Discover", "Diners Club", "PayPal", "Cash", "Other"].map(brandToCardTypeInt), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(inferCardTypeFromPayment("Visa *4242"), "Visa");
+});
+});

@@ -33,6 +33,9 @@ const LOGO_MAP = {
   discover: Discover,
   dinersclub: DinersClub,
   cash: Cash,
+  checkingaccount: "/payment-logos/CheckingAccount.svg",
+  savingsaccount: "/payment-logos/SavingsAccount.svg",
+  lineofcredit: "/payment-logos/LineOfCredit.svg",
   debitcard: DebitCard,
   creditcard: Creditdebitcardicon,
   // A bank name says nothing about the card network, so fall back to the neutral
@@ -53,6 +56,9 @@ const detectCardNetwork = (str) => {
   if (normalized.includes("americanexpress") || normalized.includes("amex")) return "americanexpress";
   if (normalized.includes("discover")) return "discover";
   if (normalized.includes("diners")) return "dinersclub";
+  if (normalized.includes("checking")) return "checkingaccount";
+  if (normalized.includes("savings") || normalized.includes("saving")) return "savingsaccount";
+  if (normalized.includes("lineofcredit")) return "lineofcredit"; // before the generic "credit"
   if (normalized.includes("cash")) return "cash";
   if (normalized.includes("debit")) return "debitcard";
   if (normalized.includes("credit")) return "creditcard";

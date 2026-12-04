@@ -10,6 +10,7 @@
 import React from "react";
 import { X, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { BANK_ACCOUNT_TYPES, sortPaymentTypes } from "../../utils/cardTypes";
 
 // Payment logo paths (served from /public)
 const Visa               = "/payment-logos/Visa.png";
@@ -25,7 +26,7 @@ const Creditdebitcardicon = "/payment-logos/Creditdebitcardicon.jpg";
  * Canonical card type list — names match CARD_TYPE_INT_TO_BRAND from paymentMethodUtils.
  * Export so callers can build dropdowns or do their own lookups.
  */
-export const PAYMENT_CARD_TYPES = [
+export const PAYMENT_CARD_TYPES = sortPaymentTypes([
   { name: "Visa",             logo: Visa },
   { name: "MasterCard",       logo: MasterCard },       // uppercase C — matches cardTypeIntToBrand
   { name: "American Express", logo: AmericanExpress },
@@ -33,8 +34,9 @@ export const PAYMENT_CARD_TYPES = [
   { name: "Diners Club",      logo: DinersClub },
   { name: "PayPal",           logo: PayPal },
   { name: "Debit Card",       logo: DebitCard },
+  ...BANK_ACCOUNT_TYPES.map((b) => ({ name: b.name, logo: b.logo })),
   { name: "Other",            logo: Creditdebitcardicon },
-];
+]);
 
 /**
  * Resolve a card-type string (possibly from old local storage) to the canonical name
