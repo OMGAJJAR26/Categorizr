@@ -11,19 +11,27 @@ function blobToDataUrl(blob) {
  * html2canvas paints a blank page when the source is not in the document,
  * when an iframe is in the tree, or when a cross-origin image taints the canvas.
  * Mount the markup, inline images we can read, and drop the rest.
+ *
+ * The markup goes in a plain block (`host`) inside an off-screen wrapper. html2pdf copies the
+ * element it is given together with its inline style, so the element itself must NOT be
+ * positioned off-screen: a copy placed at left:-100000px is painted outside the page and the
+ * PDF comes out blank. Only the wrapper is moved away; the `host` handed to html2pdf is static.
  */
 async function preparePdfHost(htmlContent) {
-  const host = document.createElement("div");
-  host.setAttribute("aria-hidden", "true");
-  host.style.cssText = [
+  const wrapper = document.createElement("div");
+  wrapper.setAttribute("aria-hidden", "true");
+  wrapper.style.cssText = [
     "position:fixed",
     "left:-100000px",
     "top:0",
     "width:1200px",
-    "background:#ffffff",
+    "pointer-events:none",
   ].join(";");
+  const host = document.createElement("div");
+  host.style.cssText = ["width:1200px", "background:#ffffff"].join(";");
   host.innerHTML = htmlContent;
-  document.body.appendChild(host);
+  wrapper.appendChild(host);
+  document.body.appendChild(wrapper);
 
   host.querySelectorAll("iframe").forEach((frame) => {
     const note = document.createElement("div");
@@ -55,11 +63,11 @@ async function preparePdfHost(htmlContent) {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   });
 
-  return host;
+  return { wrapper, host };
 }
 
 export async function renderHtmlToPdfBlob(htmlContent, options = {}) {
-  const host = await preparePdfHost(htmlContent);
+  const { wrapper, host } = await preparePdfHost(htmlContent);
   try {
     // Loaded on first use so the PDF library stays out of the initial download.
     const { default: html2pdf } = await import("html2pdf.js");
@@ -85,7 +93,7 @@ export async function renderHtmlToPdfBlob(htmlContent, options = {}) {
       .from(host)
       .outputPdf("blob");
   } finally {
-    host.remove();
+    wrapper.remove();
   }
 }
 

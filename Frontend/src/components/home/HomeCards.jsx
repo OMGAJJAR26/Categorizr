@@ -344,7 +344,12 @@ const HomeCards = ({ receipts, hasAnyReceipts }) => {
   return (
     <section aria-label="Summary cards" className="px-3 sm:px-4 md:px-6 pt-3 pb-3">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <p className="text-xs text-slate-400">Press and hold a card to rearrange</p>
+        {/* With no card ticked there is nothing to rearrange: say how to get cards back instead. */}
+        <p className={`min-w-0 text-xs ${anyChosen ? "text-slate-400" : "text-slate-500"}`}>
+          {anyChosen
+            ? "Press and hold a card to rearrange"
+            : "No cards selected. Open Cards at the top right and tick the ones you want to see."}
+        </p>
         <CardsMenu
           visible={visible}
           onChange={toggleCard}
