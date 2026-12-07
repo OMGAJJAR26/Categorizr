@@ -1,4 +1,4 @@
-import receiptIllustration from "../../assets/empty-receipt.jpg";
+import receiptIllustration from "../../assets/empty-receipt.webp";
 import cameraIcon from "../../assets/empty-camera.png";
 
 /**
@@ -15,7 +15,7 @@ const ReceiptsEmptyState = ({ onUpload }) => {
         src={receiptIllustration}
         alt=""
         aria-hidden="true"
-        className="w-44 sm:w-52 rounded-2xl shadow-sm select-none"
+        className="w-52 sm:w-60 h-auto select-none"
         draggable="false"
       />
 
