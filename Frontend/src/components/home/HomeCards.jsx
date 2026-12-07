@@ -87,7 +87,9 @@ const CardsMenu = ({ visible, onChange, onAll, orderChanged, onResetOrder }) => 
   }, [open]);
 
   return (
-    <div ref={wrap} className="relative">
+    // While open, sit above the sticky receipts toolbar (z-40) so it cannot cut across the list,
+    // but stay below the page header (z-50).
+    <div ref={wrap} className={`relative ${open ? "z-[45]" : ""}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
