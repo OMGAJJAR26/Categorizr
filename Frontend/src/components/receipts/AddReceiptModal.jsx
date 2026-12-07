@@ -4611,8 +4611,10 @@ const handleSelectLogo = (index) => {
     return "";
   })();
 
+  // Not shown while the rename is being saved, nor while the dialog fades out afterwards: the list
+  // already holds the new name by then, so the check would flag the merchant as a duplicate of itself.
   const editMerchantDuplicateError =
-    editMerchantName.trim() && merchantExists(editMerchantName, editingMerchant?.name || "")
+    showEditMerchantModal && editMerchantName.trim() && !isSavingEditMerchant && merchantExists(editMerchantName, editingMerchant?.name || "")
       ? "Merchant already exists"
       : "";
 
@@ -4621,8 +4623,10 @@ const handleSelectLogo = (index) => {
       ? "Expense Category already exists"
       : "";
 
+  // Same as the merchant edit: hidden while saving and while the dialog closes, when the list
+  // already has the new name.
   const editCategoryDuplicateError =
-    editCategoryName.trim() && expenseCategoryExists(editCategoryName.trim(), editingCategory || "")
+    showEditCategoryModal && editCategoryName.trim() && !isSavingEditCategory && expenseCategoryExists(editCategoryName.trim(), editingCategory || "")
       ? "Expense Category already exists"
       : "";
 
@@ -6813,7 +6817,7 @@ const handleSelectLogo = (index) => {
         cardIssuerName={newCardIssuerName}
         last4Digits={newLast4Digits}
         categoryType={newPaymentCategoryType}
-        duplicateError={paymentDuplicateError}
+        duplicateError={isPayMethodSaving || !showAddPaymentModal ? "" : paymentDuplicateError}
         generalError={payModalError}
         onClose={handleCloseAddPaymentModal}
         onSave={handleAddPaymentMethod}
