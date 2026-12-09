@@ -122,6 +122,11 @@ const HomePage = () => {
   // (filters.taxTypes) so picking tax types for the report never filters the main list.
   const [reportTaxTypes, setReportTaxTypes] = useState([]);
   const [showAddReceiptModal, setShowAddReceiptModal] = useState(false);
+  // Opening the Add Receipt window, with where it was opened from (a step before "receipt_created").
+  const openAddReceipt = (source) => {
+    trackEvent("add_receipt_opened", { source });
+    setShowAddReceiptModal(true);
+  };
   const [duplicateInitialData, setDuplicateInitialData] = useState(null);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [showQbDeletePrompt, setShowQbDeletePrompt] = useState(false);
@@ -164,6 +169,14 @@ const HomePage = () => {
     sendMessage: sendChatMessage,
     clearHistory: clearChatHistory,
   } = useChatAssistant();
+
+  // Count how often the search box is used. Reported once the user pauses typing, and never with the
+  // text they typed.
+  useEffect(() => {
+    if (searchTerm.trim().length < 2) return undefined;
+    const t = setTimeout(() => trackEvent("search_used"), 1500);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
 
   // Which receipts are matched to a bank / card statement line (for the "Matched" label).
   useEffect(() => {
@@ -1383,7 +1396,7 @@ const HomePage = () => {
               <div className="md:hidden home-sticky-bar-mobile">
                 <div className="flex items-center flex-nowrap min-h-0 w-full justify-between gap-0.5 home-mobile-icon-row">
                   <button
-                    onClick={() => setShowAddReceiptModal(true)}
+                    onClick={() => openAddReceipt("toolbar")}
                     className="home-add-receipt-btn home-mobile-icon-btn"
                     title="Add Receipt"
                   >
@@ -1471,7 +1484,7 @@ const HomePage = () => {
                 <div className="flex items-center gap-2">
                   <h2 className="home-section-title">Receipts</h2>
                   <button
-                    onClick={() => setShowAddReceiptModal(true)}
+                    onClick={() => openAddReceipt("toolbar")}
                     className="home-add-receipt-btn-desktop"
                   >
                     <Plus size={18} strokeWidth={3} />
@@ -1685,7 +1698,7 @@ const HomePage = () => {
               })}
 
               {isEmpty ? (
-                <ReceiptsEmptyState onUpload={() => setShowAddReceiptModal(true)} />
+                <ReceiptsEmptyState onUpload={() => openAddReceipt("empty_state")} />
               ) : (
                 sortedYears.length === 0 &&
                 draftReceipts.length === 0 &&

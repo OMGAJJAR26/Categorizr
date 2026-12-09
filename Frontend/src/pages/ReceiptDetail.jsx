@@ -5386,7 +5386,7 @@ useEffect(() => {
       zip.file("receipt_data.json", JSON.stringify(receiptData, null, 2));
       zip.file("receipt_data.csv", objectsToCsv([buildShareCsvRow()]));
 
-      const content = await zip.generateAsync({ type: "blob" });
+      const content = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 } });
 
       const url = URL.createObjectURL(content);
       const link = document.createElement("a");

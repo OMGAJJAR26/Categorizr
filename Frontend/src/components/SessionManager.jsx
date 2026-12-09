@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { clearAuthLocalStorage } from "../utils/authStorage";
+import { trackEvent } from "../utils/analytics";
 import {
   idleNotice,
   idleTimeLeftMs,
@@ -29,6 +30,7 @@ const SessionManager = ({ children }) => {
     const signOutIfIdle = () => {
       if (!hasToken() || idleTimeLeftMs() > 0) return false;
       const notice = idleNotice(); // read before the storage (and its "keep signed in" flag) is cleared
+      trackEvent("session_expired");
       clearAuthLocalStorage();
       window.dispatchEvent(new CustomEvent("cat:session-expired"));
       navigate("/login", { replace: true, state: { notice } });

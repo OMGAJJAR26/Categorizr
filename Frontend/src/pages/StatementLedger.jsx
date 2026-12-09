@@ -9,6 +9,7 @@ import { getMatchedReceiptIds, getStatement, updateStatementLines } from "../api
 import { guessMerchant, matchLines } from "../utils/statementMatching";
 import { addRejectedMatch, loadRejectedMatches } from "../utils/statementMatchedIds";
 import { lazyWithReload } from "../utils/lazyWithReload";
+import { trackEvent } from "../utils/analytics";
 
 const AddReceiptModal = lazyWithReload(() => import("../components/receipts/AddReceiptModal"));
 
@@ -103,10 +104,12 @@ const StatementLedger = () => {
   const setState = (line, state, extra = {}) => save([{ id: line.id, state, receiptId: extra.receiptId ?? null, depositType: extra.depositType ?? null }]);
 
   const confirm = (line) => {
+    trackEvent("statement_match_confirmed");
     setReview(null);
     setState(line, "matched", { receiptId: line.receiptId });
   };
   const reject = (line) => {
+    trackEvent("statement_match_rejected");
     addRejectedMatch(line.id, line.receiptId);
     setReview(null);
     setState(line, "unmatched");

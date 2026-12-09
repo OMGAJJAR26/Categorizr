@@ -183,7 +183,8 @@ const ReportModals = ({
       zip.file(`${fileName}.pdf`, pdfBlob);
 
       // Generate and download ZIP
-      const zipBlob = await zip.generateAsync({ type: "blob" });
+      // JSZip stores files uncompressed unless asked, which made the ZIP as big as its contents.
+      const zipBlob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 } });
       const url = URL.createObjectURL(zipBlob);
       const a = document.createElement("a");
       a.href = url;
