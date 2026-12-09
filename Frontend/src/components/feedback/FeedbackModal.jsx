@@ -3,22 +3,24 @@ import { motion as Motion } from "framer-motion";
 import { CheckCircle2, Loader2, Star, X } from "lucide-react";
 import { MAX_MESSAGE_LENGTH, RATING_OPTIONS, ratingLabel } from "../../utils/feedbackPrompt";
 
-// Colour of the chosen option, from "Bad" to "Excellent".
-const TONES = {
-  1: "bg-rose-600 border-rose-600 text-white",
-  2: "bg-orange-500 border-orange-500 text-white",
-  3: "bg-amber-400 border-amber-400 text-slate-900",
-  4: "bg-lime-600 border-lime-600 text-white",
-  5: "bg-emerald-600 border-emerald-600 text-white",
-};
-
 const THANKS = {
-  low: "We're sorry it hasn't been great. Your note goes straight to the team so we can improve.",
+  low: "Thanks for telling us. This helps us see what to fix.",
   high: "We're glad you like it. Your feedback helps us keep making Categorizr better.",
 };
 
-// Five stars, the matching word (Bad … Excellent) as a quick option, an optional message
-// and a Submit button. `onSubmit({ rating, message })` resolves when the answer is handled.
+// 1 to 3 stars is a "needs work" answer, 4 and 5 a "happy" one. This decides the comment question
+// and the thank-you.
+const isLow = (stars) => stars > 0 && stars <= 3;
+const QUESTION = {
+  none: { label: "Anything you'd like to tell us?", placeholder: "Tell us what you think" },
+  low: { label: "What's not working for you?", placeholder: "Tell us what went wrong or what's missing" },
+  high: { label: "What do you like most?", placeholder: "Tell us what works well for you" },
+};
+// The character count only appears when the message is getting close to the limit.
+const COUNT_FROM = Math.floor(MAX_MESSAGE_LENGTH * 0.8);
+
+// Five stars with the matching word underneath (Bad … Excellent), a comment box that follows the
+// rating, and a Submit button. `onSubmit({ rating, message })` resolves when the answer is handled.
 const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -61,6 +63,7 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
   if (!isOpen) return null;
 
   const shown = hover || rating;
+  const question = QUESTION[!rating ? "none" : isLow(rating) ? "low" : "high"];
   const submit = async () => {
     if (!rating || submitting) return;
     setSubmitting(true);
@@ -102,7 +105,7 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute right-3 top-3 m-0 p-0 w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="absolute right-3 top-3 m-0 p-0 w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <X size={18} />
           </button>
@@ -112,8 +115,8 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
           <div className="px-6 py-10 text-center" role="status">
             <CheckCircle2 size={56} className="mx-auto text-emerald-600" aria-hidden="true" />
             <h2 id="feedback-title" className="mt-4 text-2xl font-bold text-[#14203f]">Thank you!</h2>
-            <p className="mt-2 text-slate-600">{rating <= 2 ? THANKS.low : THANKS.high}</p>
-            {preview && <p className="mt-3 text-xs text-slate-400">Preview only: nothing was sent.</p>}
+            <p className="mt-2 text-slate-600">{isLow(rating) ? THANKS.low : THANKS.high}</p>
+            {preview && <p className="mt-3 text-xs text-slate-500">Preview only: nothing was sent.</p>}
             <button
               type="button"
               onClick={onClose}
@@ -125,9 +128,9 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
         ) : (
           <div className="px-6 pt-8 pb-6">
             <h2 id="feedback-title" className="pr-8 text-2xl font-bold leading-tight text-[#14203f]">
-              How is Categorizr working for you?
+              How's Categorizr working?
             </h2>
-            <p className="mt-1 text-sm text-slate-500">You've added a few receipts. Tell us how it's going; it takes about 10 seconds.</p>
+            <p className="mt-1 text-sm text-slate-600">You've added a few receipts. Tell us how it's going; it takes about 10 seconds.</p>
 
             <div
               ref={starsRef}
@@ -152,33 +155,17 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
                   <Star
                     size={40}
                     strokeWidth={1.6}
-                    className={o.value <= shown ? "fill-amber-400 text-amber-400" : "fill-transparent text-slate-300"}
+                    className={o.value <= shown ? "fill-amber-400 text-amber-400" : "fill-transparent text-slate-400"}
                   />
                 </button>
               ))}
             </div>
-            <p className="mt-1 h-6 text-center text-sm font-semibold text-slate-600" aria-live="polite">
+            <p className="mt-1 h-6 text-center text-sm font-semibold text-slate-700" aria-live="polite">
               {ratingLabel(shown)}
             </p>
 
-            <div role="group" aria-label="Quick options" className="mt-2 flex flex-wrap justify-center gap-2">
-              {RATING_OPTIONS.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={rating === o.value}
-                  onClick={() => setRating(o.value)}
-                  className={`m-0 px-4 h-9 rounded-full border text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    rating === o.value ? TONES[o.value] : "bg-white border-slate-300 text-slate-600 hover:border-slate-400"
-                  }`}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-
-            <label htmlFor="feedback-message" className="mt-5 block text-sm font-semibold text-slate-700">
-              Anything you'd like to tell us? <span className="font-normal text-slate-400">(optional)</span>
+            <label htmlFor="feedback-message" className="mt-5 block text-sm font-semibold text-slate-800">
+              {question.label} <span className="font-normal text-slate-500">(optional)</span>
             </label>
             <textarea
               id="feedback-message"
@@ -186,12 +173,14 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
               onChange={(e) => setMessage(e.target.value.slice(0, MAX_MESSAGE_LENGTH))}
               maxLength={MAX_MESSAGE_LENGTH}
               rows={4}
-              placeholder="What do you like, or what could we do better?"
-              className="mt-1.5 m-0 w-full resize-none rounded-xl border border-slate-300 bg-white p-3 text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+              placeholder={question.placeholder}
+              className="mt-1.5 m-0 w-full resize-none rounded-xl border border-slate-300 bg-white p-3 text-[15px] text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
             />
-            <p className="mt-1 text-right text-xs text-slate-400 tabular-nums">
-              {message.length} / {MAX_MESSAGE_LENGTH}
-            </p>
+            {message.length >= COUNT_FROM && (
+              <p className="mt-1 text-right text-xs text-slate-600 tabular-nums" aria-live="polite">
+                {message.length} / {MAX_MESSAGE_LENGTH}
+              </p>
+            )}
 
             <div className="mt-4 flex items-center gap-3">
               <button
@@ -207,13 +196,17 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, preview = false }) => {
                 onClick={submit}
                 disabled={!rating || submitting}
                 aria-busy={submitting}
+                aria-describedby={!rating ? "feedback-hint" : undefined}
                 className="m-0 flex-1 h-11 whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-xl bg-[#14203f] text-white font-semibold hover:bg-[#1d2d57] disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {submitting && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
                 {submitting ? "Sending…" : "Submit feedback"}
               </button>
             </div>
-            {preview && <p className="mt-3 text-center text-xs text-slate-400">Preview: nothing will be sent.</p>}
+            {!rating && !submitting && (
+              <p className="mt-2 text-center text-sm text-slate-600" id="feedback-hint">Choose a rating to submit.</p>
+            )}
+            {preview && <p className="mt-3 text-center text-xs text-slate-500">Preview: nothing will be sent.</p>}
           </div>
         )}
       </Motion.div>

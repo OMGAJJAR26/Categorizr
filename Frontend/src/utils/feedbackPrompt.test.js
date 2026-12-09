@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addToOutbox,
   buildFeedbackPayload,
+  dismissalCount,
   isAcceptedResponse,
   readSubmittedFlag,
   readFeedbackState,
@@ -22,7 +23,19 @@ test("asks from the third saved receipt, only until answered or dismissed", () =
   assert.equal(shouldAskForFeedback({ savedCount: 3, state: null }), true);
   assert.equal(shouldAskForFeedback({ savedCount: 40, state: null }), true);
   assert.equal(shouldAskForFeedback({ savedCount: 3, state: { status: "submitted" } }), false);
-  assert.equal(shouldAskForFeedback({ savedCount: 3, state: { status: "dismissed" } }), false);
+});
+
+test("'Maybe later' waits two weeks, then asks once more, then stops", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const t0 = Date.UTC(2026, 11, 1);
+  const once = { status: "dismissed", at: t0, count: 1 };
+  assert.equal(shouldAskForFeedback({ savedCount: 5, state: once, now: t0 + 3 * DAY }), false);
+  assert.equal(shouldAskForFeedback({ savedCount: 5, state: once, now: t0 + 15 * DAY }), true);
+  const twice = { status: "dismissed", at: t0, count: 2 };
+  assert.equal(shouldAskForFeedback({ savedCount: 5, state: twice, now: t0 + 400 * DAY }), false);
+  // a dismissal saved before the counter existed counts as one
+  assert.equal(dismissalCount({ status: "dismissed", at: t0 }), 1);
+  assert.equal(shouldAskForFeedback({ savedCount: 5, state: { status: "dismissed", at: t0 }, now: t0 + 15 * DAY }), true);
 });
 
 test("the answer state is kept per user", () => {

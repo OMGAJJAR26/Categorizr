@@ -36,9 +36,30 @@ export function writeFeedbackState(storage, userId, state) {
   }
 }
 
-// Ask when the user has enough receipts and has neither answered nor dismissed it before.
-export function shouldAskForFeedback({ savedCount, state, minReceipts = FEEDBACK_MIN_RECEIPTS }) {
-  if (state && (state.status === "submitted" || state.status === "dismissed")) return false;
+// "Maybe later" (or closing the popup) is not a "never": ask again after a good while, but give up
+// after a couple of tries. The next ask still only happens right after a receipt is added.
+export const FEEDBACK_RETRY_AFTER_DAYS = 14;
+export const FEEDBACK_MAX_DISMISSALS = 2;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// How many times the user has put it off. A dismissal saved before this counter existed counts once.
+export const dismissalCount = (state) =>
+  state && state.status === "dismissed" ? Math.max(1, Number(state.count) || 1) : 0;
+
+// Ask when the user has enough receipts, has not answered, and either has never dismissed it or has
+// waited long enough since the last dismissal (and has not dismissed it too many times).
+export function shouldAskForFeedback({
+  savedCount,
+  state,
+  minReceipts = FEEDBACK_MIN_RECEIPTS,
+  now = Date.now(),
+}) {
+  if (state && state.status === "submitted") return false;
+  if (state && state.status === "dismissed") {
+    if (dismissalCount(state) >= FEEDBACK_MAX_DISMISSALS) return false;
+    const at = Number(state.at) || 0;
+    if (now - at < FEEDBACK_RETRY_AFTER_DAYS * DAY_MS) return false;
+  }
   return Number(savedCount) >= minReceipts;
 }
 

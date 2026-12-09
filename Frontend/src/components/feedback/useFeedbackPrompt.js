@@ -3,6 +3,7 @@ import { flushFeedbackOutbox, getFeedbackSubmitted, submitFeedback } from "../..
 import { trackEvent } from "../../utils/analytics";
 import {
   buildFeedbackPayload,
+  dismissalCount,
   readFeedbackState,
   shouldAskForFeedback,
   writeFeedbackState,
@@ -63,10 +64,11 @@ export function useFeedbackPrompt({ getSavedCount }) {
     setOpen(false);
     if (!preview) {
       const state = readFeedbackState(localStorage, userId());
-      // Closing without answering counts as "not now" and is not asked again.
+      // Closing without answering counts as "not now": asked again after a while, a couple of times at most.
       if (!state || state.status !== "submitted") {
-        trackEvent("feedback_dismissed");
-        writeFeedbackState(localStorage, userId(), { status: "dismissed", at: Date.now() });
+        const count = dismissalCount(state) + 1;
+        trackEvent("feedback_dismissed", { times: count });
+        writeFeedbackState(localStorage, userId(), { status: "dismissed", at: Date.now(), count });
       }
     }
   }, [preview]);
