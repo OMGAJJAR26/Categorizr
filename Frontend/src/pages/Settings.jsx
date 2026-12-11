@@ -35,6 +35,8 @@ import {
   Tag,
   CreditCard,
   Percent,
+  Landmark,
+  MailPlus,
   Pencil,
   Trash2,
   Receipt,
@@ -533,6 +535,8 @@ const NAV = [
     items: [
       { id: "myaccount",  icon: User,    label: "My Account"  },
       { id: "mynetwork",  icon: Network, label: "My Network"  },
+      // Items with a `path` open their own page instead of a Settings panel.
+      { id: "emailimport", icon: MailPlus, label: "Email Import (Gmail)", path: "/email-import", isNew: true },
     ],
   },
   {
@@ -542,6 +546,7 @@ const NAV = [
       { id: "categories", icon: Tag,        label: "Manage Expense Categories" },
       { id: "payments",   icon: CreditCard, label: "Manage Payment Methods"    },
       { id: "taxes",      icon: Percent,    label: "Manage Tax Types"          },
+      { id: "statements", icon: Landmark,   label: "Statements Hub", path: "/statements", isNew: true },
     ],
   },
   {
@@ -607,8 +612,12 @@ const Settings = () => {
     navigate("/login", { replace: true, state: { notice: NOTICE_SESSION_ENDED } });
   };
 
-  const handleNavClick = (id, soon) => {
+  const handleNavClick = (id, soon, path) => {
     if (soon) return;
+    if (path) {
+      navigate(path);
+      return;
+    }
     setActive(id);
     setSidebarOpen(false);
   };
@@ -632,10 +641,10 @@ const Settings = () => {
           <div key={group}>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] px-2 mb-2">{group}</p>
             <div className="flex flex-col gap-1">
-              {items.map(({ id, icon: Icon, label, soon }) => {
+              {items.map(({ id, icon: Icon, label, soon, path, isNew }) => {
                 const isActive = active === id;
                 return (
-                  <button key={id} onClick={() => handleNavClick(id, soon)}
+                  <button key={id} onClick={() => handleNavClick(id, soon, path)}
                     disabled={soon}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full border
                       ${soon ? "opacity-40 cursor-not-allowed text-slate-500 border-transparent" : ""}
@@ -649,6 +658,7 @@ const Settings = () => {
                         {pendingNetworkCount > 9 ? "9+" : pendingNetworkCount}
                       </span>
                     )}
+                    {isNew && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">New</span>}
                     {soon && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-600 border border-yellow-200">Soon</span>}
                   </button>
                 );
