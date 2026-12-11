@@ -14,6 +14,8 @@ export const mockAccounts = [
     period: { start: "2026-09-01", end: "2026-09-30" },
     openingBalance: 0,
     closingBalance: 1027.83,
+    // Totals for earlier years. Only a couple of sample lines exist for them below.
+    yearTotals: { 2025: { count: 142, matchedPercent: 100 } },
   },
   {
     id: "citi-9999",
@@ -69,7 +71,7 @@ export const mockTransactions = [
       total: 9.78,
       paymentMethod: "",
     },
-    matchReason: "Same amount, 1 day apart, payment method blank on the receipt.",
+    matchReason: "same amount, 1 day apart, payment method blank on the receipt.",
   }),
   line("v3", "visa-3777", "2026-09-27", "Home Depot", "Home Improvement", 250, "missing"),
   line("v4", "visa-3777", "2026-09-30", "Lowe's", "Home Improvement", 55.98, "missing"),
@@ -83,7 +85,7 @@ export const mockTransactions = [
   line("c2", "citi-9999", "2026-09-14", "Uber", "Business Travel", 23.4, "review", {
     description: "UBER *TRIP HELP.UBER.COM",
     suggestedReceipt: { merchant: "Uber", date: "2026-09-14", total: 23.4, paymentMethod: "" },
-    matchReason: "Same amount, same day, payment method blank on the receipt.",
+    matchReason: "same amount, same day, payment method blank on the receipt.",
   }),
   line("c3", "citi-9999", "2026-09-22", "Adobe", "Software", 39.6, "missing"),
 
