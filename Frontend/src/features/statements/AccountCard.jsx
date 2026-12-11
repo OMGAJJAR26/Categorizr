@@ -6,13 +6,13 @@ const ReconcileStatus = ({ hasStatement, unreconciled }) => {
   if (!hasStatement) return <span className="text-sm text-slate-400">—</span>;
   if (unreconciled > 0) {
     return (
-      <span className="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-500 text-white">
+      <span className="whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FC9B28] text-white">
         {unreconciled} Unreconciled
       </span>
     );
   }
   return (
-    <span className="whitespace-nowrap inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-500">
+    <span className="whitespace-nowrap inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#84CEC3]/30 text-[#0F5F55] border border-[#2E9E8E]">
       <Check size={12} aria-hidden="true" /> Reconciled
     </span>
   );

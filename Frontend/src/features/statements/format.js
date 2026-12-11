@@ -12,3 +12,9 @@ export const formatStatementDate = (iso) => {
 
 // Short form without the year, e.g. "Sep 21".
 export const formatDayMonth = (iso) => formatStatementDate(iso).replace(/, \d{4}$/, "");
+
+// "Sep 1-30", or "Aug 15-Sep 14" when the period crosses into another month.
+export const formatPeriod = ({ start, end }) => {
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${formatDayMonth(start)}-${sameMonth ? Number(end.slice(8)) : formatDayMonth(end)}`;
+};

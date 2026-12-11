@@ -1,7 +1,7 @@
 import { Check, Receipt } from "lucide-react";
 import { useCurrency } from "../../context/CurrencyContext";
 import SidePanel from "./SidePanel";
-import { formatStatementDate } from "./format";
+import { formatDayMonth, formatStatementDate } from "./format";
 
 const Column = ({ title, children }) => (
   <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3">
@@ -35,12 +35,11 @@ const ReviewMatchPanel = ({ line, onConfirm, onReject, onClose }) => {
             <Receipt size={22} aria-hidden="true" />
             <span className="text-xs">Receipt image</span>
           </div>
-          <div>
-            <div className="text-sm font-semibold text-slate-900 break-words">{receipt.merchant}</div>
-            <div className="text-xs text-slate-500">
-              {formatStatementDate(receipt.date)} · {formatCurrency(receipt.total)}
-            </div>
-          </div>
+          <div className="text-sm font-semibold text-slate-900 break-words">{receipt.merchant}</div>
+          <Field
+            label="Date · Total"
+            value={`${formatDayMonth(receipt.date)} · ${formatCurrency(receipt.total)}`}
+          />
           <Field label="Payment method" value={receipt.paymentMethod || "Not set"} />
         </Column>
       </div>
