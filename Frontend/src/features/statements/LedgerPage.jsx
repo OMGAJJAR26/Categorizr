@@ -1,9 +1,148 @@
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import FeaturePage from "../shared/FeaturePage";
+import Toast from "../../components/Toast";
+import { useCurrency } from "../../context/CurrencyContext";
+import LedgerLine from "./LedgerLine";
+import { countUnreconciled, useStatements } from "./statementsStore";
+import { formatDayMonth, formatStatementDate } from "./format";
 
-const LedgerPage = () => (
-  <FeaturePage title="Ledger" backTo="/statements" backLabel="Statements Hub">
-    <p className="text-sm text-slate-500">Coming soon.</p>
-  </FeaturePage>
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "review", label: "Needs Review" },
+  { id: "missing", label: "Missing" },
+  { id: "matched", label: "Matched" },
+];
+
+const Stat = ({ label, value }) => (
+  <div className="bg-white border border-slate-200 rounded-xl px-4 py-3">
+    <div className="text-xs text-slate-500">{label}</div>
+    <div className="font-bold text-slate-900">{value}</div>
+  </div>
 );
+
+const yearSummary = (lines) => {
+  const count = `${lines.length} transaction${lines.length === 1 ? "" : "s"}`;
+  return lines.every((l) => l.status === "matched") ? `${count} · 100% matched` : count;
+};
+
+const Ledger = ({ account, lines, toReview }) => {
+  const { formatCurrency } = useCurrency();
+  const [filter, setFilter] = useState("all");
+  // Years the user has opened or closed by hand; otherwise only the newest is open.
+  const [openYears, setOpenYears] = useState({});
+  const [message, setMessage] = useState("");
+
+  const years = [...new Set(lines.map((l) => l.date.slice(0, 4)))].sort().reverse();
+  const visible = filter === "all" ? lines : lines.filter((l) => l.status === filter);
+  const countFor = (status) => lines.filter((l) => l.status === status).length;
+
+  // While a filter is on, every year with a result is open so nothing is hidden.
+  const isOpen = (year) => openYears[year] ?? (filter !== "all" || year === years[0]);
+
+  const chooseFilter = (id) => {
+    setFilter(id);
+    setOpenYears({});
+  };
+
+  // Placeholder until the Review Match and Add Receipt panels are built.
+  const handleLineAction = (line) =>
+    setMessage(line.status === "review" ? "Review Match is coming next." : "Add Receipt is coming next.");
+
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <Stat
+          label="Period"
+          value={`${formatDayMonth(account.period.start)} – ${formatStatementDate(account.period.end)}`}
+        />
+        <Stat label="Opening" value={formatCurrency(account.openingBalance)} />
+        <Stat label="Closing" value={formatCurrency(account.closingBalance)} />
+        <Stat label="To review" value={toReview} />
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter transactions">
+        {FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => chooseFilter(id)}
+            className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+              filter === id
+                ? "bg-blue-600 border-blue-600 text-white"
+                : "bg-white border-slate-300 text-slate-700 hover:border-blue-400"
+            }`}
+          >
+            {label}
+            {id !== "all" && ` (${countFor(id)})`}
+          </button>
+        ))}
+      </div>
+
+      {visible.length === 0 && (
+        <p className="text-sm text-slate-500 py-8 text-center">No transactions match this filter.</p>
+      )}
+
+      {years.map((year) => {
+        const shown = visible.filter((l) => l.date.startsWith(year));
+        if (shown.length === 0) return null;
+        const open = isOpen(year);
+        const Chevron = open ? ChevronDown : ChevronRight;
+        return (
+          <section key={year} className="mb-3">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpenYears((prev) => ({ ...prev, [year]: !open }))}
+              className="w-full flex items-center justify-between gap-3 bg-slate-200/70 rounded-lg px-3 py-2 text-sm"
+            >
+              <span className="flex items-center gap-1 font-bold text-slate-900">
+                <Chevron size={15} aria-hidden="true" /> {year}
+              </span>
+              <span className="text-slate-500">{yearSummary(shown)}</span>
+            </button>
+            {open && (
+              <ul className="flex flex-col gap-2 mt-2">
+                {shown.map((line) => (
+                  <LedgerLine key={line.id} line={line} onAction={handleLineAction} />
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      <Toast isVisible={Boolean(message)} message={message} type="info" onClose={() => setMessage("")} />
+    </>
+  );
+};
+
+const LedgerPage = () => {
+  const { accountId } = useParams();
+  const { accounts, transactions } = useStatements();
+  const account = accounts.find((a) => a.id === accountId);
+  const lines = transactions
+    .filter((t) => t.accountId === accountId)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return (
+    <FeaturePage title={account?.name ?? "Account not found"} backTo="/statements" backLabel="Statements Hub">
+      {!account && <p className="text-sm text-slate-500">This account doesn&rsquo;t exist.</p>}
+      {account && !account.period && (
+        <p className="text-sm text-slate-500">No statements yet for this account.</p>
+      )}
+      {account?.period && (
+        <Ledger
+          key={account.id}
+          account={account}
+          lines={lines}
+          toReview={countUnreconciled(transactions, account.id)}
+        />
+      )}
+    </FeaturePage>
+  );
+};
 
 export default LedgerPage;

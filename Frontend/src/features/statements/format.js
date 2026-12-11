@@ -9,3 +9,6 @@ export const formatStatementDate = (iso) => {
     year: "numeric",
   });
 };
+
+// Short form without the year, e.g. "Sep 21".
+export const formatDayMonth = (iso) => formatStatementDate(iso).replace(/, \d{4}$/, "");
