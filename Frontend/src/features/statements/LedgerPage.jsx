@@ -5,7 +5,8 @@ import FeaturePage from "../shared/FeaturePage";
 import Toast from "../../components/Toast";
 import { useCurrency } from "../../context/CurrencyContext";
 import LedgerLine from "./LedgerLine";
-import { countUnreconciled, useStatements } from "./statementsStore";
+import ReviewMatchPanel from "./ReviewMatchPanel";
+import { confirmMatch, countUnreconciled, rejectMatch, useStatements } from "./statementsStore";
 import { formatDayMonth, formatStatementDate } from "./format";
 
 const FILTERS = [
@@ -32,7 +33,9 @@ const Ledger = ({ account, lines, toReview }) => {
   const [filter, setFilter] = useState("all");
   // Years the user has opened or closed by hand; otherwise only the newest is open.
   const [openYears, setOpenYears] = useState({});
-  const [message, setMessage] = useState("");
+  const [toast, setToast] = useState(null);
+  const [reviewingId, setReviewingId] = useState(null);
+  const reviewing = lines.find((l) => l.id === reviewingId);
 
   const years = [...new Set(lines.map((l) => l.date.slice(0, 4)))].sort().reverse();
   const visible = filter === "all" ? lines : lines.filter((l) => l.status === filter);
@@ -46,9 +49,23 @@ const Ledger = ({ account, lines, toReview }) => {
     setOpenYears({});
   };
 
-  // Placeholder until the Review Match and Add Receipt panels are built.
-  const handleLineAction = (line) =>
-    setMessage(line.status === "review" ? "Review Match is coming next." : "Add Receipt is coming next.");
+  const handleLineAction = (line) => {
+    if (line.status === "review") setReviewingId(line.id);
+    // Placeholder until the Add Receipt panel is built.
+    else setToast({ type: "info", message: "Add Receipt is coming next." });
+  };
+
+  const handleConfirm = () => {
+    confirmMatch(reviewing.id);
+    setReviewingId(null);
+    setToast({ type: "success", message: "Matched. Receipt updated." });
+  };
+
+  const handleReject = () => {
+    rejectMatch(reviewing.id);
+    setReviewingId(null);
+    setToast({ type: "info", message: "Match rejected. Creating a new receipt is coming next." });
+  };
 
   return (
     <>
@@ -114,7 +131,21 @@ const Ledger = ({ account, lines, toReview }) => {
         );
       })}
 
-      <Toast isVisible={Boolean(message)} message={message} type="info" onClose={() => setMessage("")} />
+      {reviewing && (
+        <ReviewMatchPanel
+          line={reviewing}
+          onConfirm={handleConfirm}
+          onReject={handleReject}
+          onClose={() => setReviewingId(null)}
+        />
+      )}
+
+      <Toast
+        isVisible={Boolean(toast)}
+        message={toast?.message}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
     </>
   );
 };

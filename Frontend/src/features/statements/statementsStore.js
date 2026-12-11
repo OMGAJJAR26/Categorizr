@@ -15,6 +15,32 @@ const getState = () => state;
 
 export const useStatements = () => useSyncExternalStore(subscribe, getState);
 
+const updateLine = (lineId, change) => {
+  state = {
+    ...state,
+    transactions: state.transactions.map((t) => (t.id === lineId ? { ...t, ...change(t) } : t)),
+  };
+  listeners.forEach((listener) => listener());
+};
+
+// The suggested receipt is right: the line is matched, and a blank payment method
+// on the receipt is filled in with the account it was paid from.
+export const confirmMatch = (lineId) =>
+  updateLine(lineId, (t) => {
+    const account = state.accounts.find((a) => a.id === t.accountId);
+    return {
+      status: "matched",
+      suggestedReceipt: {
+        ...t.suggestedReceipt,
+        paymentMethod: t.suggestedReceipt.paymentMethod || account.name,
+      },
+    };
+  });
+
+// The suggested receipt is wrong: drop it, so the line needs a receipt again.
+export const rejectMatch = (lineId) =>
+  updateLine(lineId, () => ({ status: "missing", suggestedReceipt: undefined, matchReason: undefined }));
+
 // Line statuses that still need the user to do something.
 const UNRECONCILED = ["review", "missing", "refund"];
 
