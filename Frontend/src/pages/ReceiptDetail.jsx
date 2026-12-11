@@ -237,6 +237,7 @@ const ReceiptDetail = ({
     refreshData,
     silentRefreshData,
     markReceiptQuickbooksLinked,
+    setReceiptAccountingLinked,
     applyQuickbooksLinkedIds,
     addTax,
     updateTax,
@@ -4395,6 +4396,8 @@ useEffect(() => {
         // Update local state only (no API call) - refreshData will fetch fresh data
         if (latestRec.id != null) {
           markReceiptQuickbooksLinked(latestRec.id);
+          // Save the linked flag on the server; a failure must not affect the sync.
+          setReceiptAccountingLinked(latestRec.id, 1);
           setSelectedReceipt((prev) =>
             prev ? { ...prev, quickbooksLinked: true } : prev
           );

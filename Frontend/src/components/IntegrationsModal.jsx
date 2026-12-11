@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { NODE_API_URL } from "../api/Axios";
 import SimpleAlertModal from "./SimpleAlertModal";
 import { getFkUserId, clearQbLinkedReceipts } from "../utils/qbStorage";
+import { useData } from "../context/DataContext";
 
 const SAGE_APP_URL = "https://www.sageone.com/";
 const XERO_APP_URL = "https://go.xero.com/";
@@ -70,6 +71,7 @@ const getConnectUrl = (id) => {
 };
 
 const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
+  const { saveAccountingPlatform } = useData();
   const [alertMsg, setAlertMsg] = useState(null);
   const [quickbooksConnected, setQuickbooksConnected] = useState(false);
   const [quickbooksRealmId, setQuickbooksRealmId] = useState(null);
@@ -180,6 +182,8 @@ const IntegrationsModal = ({ open, onClose, onQuickBooksDisconnected }) => {
         setQuickbooksConnected(false);
         setQuickbooksRealmId(null);
         clearQbLinkedReceipts();
+        // Only the user's platform changes; receipt flags stay as they are.
+        saveAccountingPlatform(0);
         onQuickBooksDisconnected?.();
       } else {
         setAlertMsg(data.error || "Failed to disconnect QuickBooks");

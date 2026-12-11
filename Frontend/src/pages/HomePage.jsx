@@ -53,7 +53,7 @@ import "./HomePage.css";
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const { refreshData, silentRefreshData, receipts, loading, deleteReceipt, bulkDeleteReceipts, updateReceipt, user, applyQuickbooksLinkedIds, markReceiptQuickbooksLinked, syncForwardedReceiptData, markRecoveryEmailVerified, apiExpenseCategories, apiPaymentMethods, scanReceiptsToDrafts } = useData();
+  const { refreshData, silentRefreshData, receipts, loading, deleteReceipt, bulkDeleteReceipts, updateReceipt, user, applyQuickbooksLinkedIds, markReceiptQuickbooksLinked, setReceiptAccountingLinked, saveAccountingPlatform, backfillAccountingLinked, syncForwardedReceiptData, markRecoveryEmailVerified, apiExpenseCategories, apiPaymentMethods, scanReceiptsToDrafts } = useData();
   const { formatCurrency } = useCurrency();
 
   // Custom hooks for complex logic
@@ -233,6 +233,8 @@ const HomePage = () => {
       setShowIntegrationsModal(true);
       setQuickbooksRealmId(realmId);
       setQuickbooksConnected(true);
+      // Record the user's accounting platform on the Categorizr server (never throws).
+      saveAccountingPlatform(1, realmId);
       window.history.replaceState({}, "", window.location.pathname);
     } else if (qb === "error") {
       const reason = params.get("reason");
@@ -277,6 +279,8 @@ const HomePage = () => {
       if (serverIds.length) {
         const merged = applyQuickbooksLinkedIds(serverIds);
         setLinkedQuickbooksReceiptIds(merged);
+        // Once per session: push Node's linked receipts to the server flag if missing.
+        backfillAccountingLinked(serverIds);
       }
       if (data.success && data.connected) {
         setQuickbooksConnected(true);
@@ -1000,6 +1004,8 @@ const HomePage = () => {
     if (receiptId == null) return;
     const next = markReceiptQuickbooksLinked(receiptId);
     setLinkedQuickbooksReceiptIds(next);
+    // Save the linked flag on the Categorizr server; a failure must not affect the sync.
+    setReceiptAccountingLinked(receiptId, 1);
   };
 
   const handleLinkToQuickBooks = async (receipt) => {

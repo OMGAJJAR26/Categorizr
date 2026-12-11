@@ -1632,6 +1632,10 @@ export const DataProvider = ({ children }) => {
                 receipt_forwarded: String(r.receipt_forwarded ?? "0"),
                 originalUsername: r.originalUsername ?? r.original_username ?? null,
                 payment_logo_url: r.payment_logo_url ?? r.paymentLogoUrl ?? "",
+                // Accounting sync state from getreceiptfromdatev1 (0/1 and 0-4;
+                // 1 = QuickBooks). Coerced to numbers; missing/invalid -> 0.
+                accounting_linked: parseInt(r.accounting_linked ?? r.accountingLinked, 10) === 1 ? 1 : 0,
+                accounting_platform: parseInt(r.accounting_platform ?? r.accountingPlatform, 10) || 0,
               });
               const paymentDisplay = formatPaymentDisplayFromReceipt(normalized);
               const badgeStatus = getReceiptBadgeStatus(normalized);
@@ -1671,7 +1675,11 @@ export const DataProvider = ({ children }) => {
         const storedQbIds = loadQbLinkedReceipts();
         const qbIdSet = new Set(storedQbIds.map((id) => id.toString()));
 
+        // Linked if the server says so (accounting_linked=1 on platform 1 =
+        // QuickBooks) OR it is in localStorage / Node's status list (old sources,
+        // kept for receipts synced before the server flag existed).
         receiptsWithIntegrations = formattedReceiptsDeduped.map((r) =>
+          (r.accounting_linked === 1 && r.accounting_platform === 1) ||
           qbIdSet.has(r.id?.toString())
             ? { ...r, quickbooksLinked: true }
             : r
@@ -2288,6 +2296,136 @@ setMerchantsWithImages(
     }
     return merged;
   }, []);
+
+  // ───────── Accounting (QuickBooks) sync state on the Categorizr server ─────────
+  // getreceiptfromdatev1 returns accounting_linked / accounting_platform per receipt;
+  // these helpers write them. They NEVER throw and return true/false, so a failure
+  // can never break the QuickBooks sync flow itself.
+  const receiptsLiveRef = useRef([]);
+  receiptsLiveRef.current = receipts;
+
+  // POST a JSON body with the user's Accesstoken. The API reports errors with HTTP 200
+  // and code "010" (used for BOTH invalid session and invalid fields), so the body is
+  // always inspected. requireBody: updateReceiptv1 answers null for a wrong/foreign id.
+  const callAccountingApi = async (path, body, { requireBody = false } = {}) => {
+    const token = localStorage.getItem("token");
+    if (!token) return false;
+    try {
+      const response = await fetch(`${BASE_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accesstoken: token },
+        body: JSON.stringify(body),
+      });
+      const text = await response.text();
+      let json = null;
+      try {
+        json = text ? JSON.parse(text) : null;
+      } catch {
+        json = null;
+      }
+      if (!response.ok) {
+        console.warn(`[Accounting] ${path} HTTP ${response.status}`);
+        return false;
+      }
+      const code = json?.code ?? json?.Code;
+      if (String(code) === "010") {
+        console.warn(`[Accounting] ${path} rejected (code 010):`, json?.message ?? json?.Message);
+        return false;
+      }
+      if (json && typeof json === "object" && (json.status === false || json.success === false || json.error)) {
+        console.warn(`[Accounting] ${path} failed:`, json);
+        return false;
+      }
+      if (requireBody && (json === null || json === "")) {
+        console.warn(`[Accounting] ${path} returned no receipt (wrong id?)`);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.warn(`[Accounting] ${path} error:`, err?.message);
+      return false;
+    }
+  };
+
+  // Mark one receipt as linked (1) / not linked (0) to QuickBooks on the server.
+  // updateReceiptv1 deletes ALL taxes if receipt_tax_values is missing/empty, so the
+  // full current tax list is always sent. If the receipt is unknown we skip rather
+  // than risk sending an empty list.
+  const setReceiptAccountingLinked = async (receiptId, linked) => {
+    try {
+      const idStr = receiptId?.toString();
+      if (!idStr) return false;
+      const inState = receiptsLiveRef.current.find((r) => r.id?.toString() === idStr);
+      const inRaw = (lastRawReceiptsRef.current || []).find((r) => r.id?.toString() === idStr);
+      if (!inState && !inRaw) return false;
+      const stateTaxes = Array.isArray(inState?.receipt_tax_values) ? inState.receipt_tax_values : [];
+      const rawTaxes = Array.isArray(inRaw?.receipt_tax_values) ? inRaw.receipt_tax_values : [];
+      const taxes = stateTaxes.length > 0 ? stateTaxes : rawTaxes;
+      const isLinked = linked ? 1 : 0;
+      const ok = await callAccountingApi(
+        "/receipt/updateReceiptv1",
+        {
+          id: /^\d+$/.test(idStr) ? Number(idStr) : idStr,
+          accounting_linked: isLinked,
+          accounting_platform: isLinked ? 1 : 0,
+          receipt_tax_values: taxes,
+        },
+        { requireBody: true }
+      );
+      if (ok) {
+        setReceipts((prev) =>
+          prev.map((r) =>
+            r.id?.toString() === idStr
+              ? { ...r, accounting_linked: isLinked, accounting_platform: isLinked ? 1 : 0 }
+              : r
+          )
+        );
+      }
+      return ok;
+    } catch (err) {
+      console.warn("[Accounting] setReceiptAccountingLinked error:", err?.message);
+      return false;
+    }
+  };
+
+  // User-level accounting platform: 0 none, 1 QuickBooks, 2 Sage, 3 Xero, 4 FreshBooks.
+  // fk_realm_id must be a string; fk_purchase_id is intentionally not sent for now.
+  const saveAccountingPlatform = async (platform, realmId) => {
+    const body = { accounting_platform: platform };
+    if (realmId !== undefined && realmId !== null && String(realmId) !== "") {
+      body.fk_realm_id = String(realmId);
+    }
+    return callAccountingApi("/useraccountingplatform/saveAccountingPlatformv1", body);
+  };
+
+  // Backfill: receipts Node reports as linked but whose server flag is still 0 (synced
+  // before the flag existed). Runs at most once per session, one receipt at a time.
+  const pendingBackfillIdsRef = useRef(null);
+  const backfillStartedRef = useRef(false);
+  const backfillAccountingLinked = useCallback((nodeLinkedIds = []) => {
+    if (backfillStartedRef.current) return;
+    if (Array.isArray(nodeLinkedIds) && nodeLinkedIds.length > 0) {
+      pendingBackfillIdsRef.current = nodeLinkedIds.map((x) => String(x));
+    }
+  }, []);
+  useEffect(() => {
+    if (backfillStartedRef.current || loading) return;
+    const ids = pendingBackfillIdsRef.current;
+    if (!ids || receipts.length === 0) return;
+    backfillStartedRef.current = true;
+    pendingBackfillIdsRef.current = null;
+    const todo = ids.filter((id) => {
+      const r = receipts.find((x) => x.id?.toString() === id);
+      return r && !(r.accounting_linked === 1 && r.accounting_platform === 1);
+    });
+    (async () => {
+      for (const id of todo) {
+        await setReceiptAccountingLinked(id, 1);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receipts, loading]);
 
   // Delete receipt function - calls backend API to permanently delete
   // API uses query parameter: ?receiptid=123
@@ -4107,6 +4245,9 @@ setMerchantsWithImages(
         updateReceiptStatus,
         applyQuickbooksLinkedIds,
         markReceiptQuickbooksLinked,
+        setReceiptAccountingLinked,
+        saveAccountingPlatform,
+        backfillAccountingLinked,
         deleteReceipt,
         bulkDeleteReceipts,
         updateReceipt,
