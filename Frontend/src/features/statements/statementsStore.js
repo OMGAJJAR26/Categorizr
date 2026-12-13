@@ -37,6 +37,10 @@ export const confirmMatch = (lineId) =>
     };
   });
 
+// A receipt was created from the line: it is matched, with the chosen category.
+export const addReceiptForLine = (lineId, { category }) =>
+  updateLine(lineId, () => ({ status: "matched", category }));
+
 // The suggested receipt is wrong: drop it, so the line needs a receipt again.
 export const rejectMatch = (lineId) =>
   updateLine(lineId, () => ({ status: "missing", suggestedReceipt: undefined, matchReason: undefined }));

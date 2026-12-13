@@ -8,6 +8,8 @@ import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import { isReceiptUnread } from "../../utils/receiptReadState";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
+import StatementChip from "../../features/receiptLabels/StatementChip";
+import { getReceiptLabels, withPaymentFill } from "../../features/receiptLabels/receiptLabels";
 
 const ReceiptsMobileView = ({
   receipt,
@@ -65,12 +67,21 @@ const ReceiptsMobileView = ({
   // "New"/unread highlight for ANY receipt, per the mobile isRead rule.
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
 
+  const labels = getReceiptLabels(receipt);
+  // Gmail imports are shown like any other receipt that needs review.
+  const needsReview = isToBeVerified || labels.autoImported;
+
   return (
     <>
-    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${isToBeVerified ? 'border-slate-400 border-2 bg-slate-50' : isNewForwarded ? 'border-blue-500 border-2 bg-blue-50/30' : 'border-gray-200'}`}>
-      {isToBeVerified && (
+    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${needsReview ? 'border-slate-400 border-2 bg-slate-50' : isNewForwarded ? 'border-blue-500 border-2 bg-blue-50/30' : 'border-gray-200'}`}>
+      {needsReview && (
         <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          Needs Review
+          {labels.autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}
+        </span>
+      )}
+      {labels.statementMatched && (
+        <span className="self-start">
+          <StatementChip />
         </span>
       )}
       {isNewForwarded && (
@@ -139,7 +150,7 @@ const ReceiptsMobileView = ({
         </div>
         
         {(() => {
-          const paymentDisplay = getPaymentDisplay(receipt);
+          const paymentDisplay = withPaymentFill(getPaymentDisplay(receipt), labels);
           const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
           if (!hasPayment) {
             return (

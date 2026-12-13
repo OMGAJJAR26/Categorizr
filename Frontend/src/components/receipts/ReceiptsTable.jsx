@@ -8,6 +8,7 @@ import { receiptDescription } from "../../utils/receiptTextFields";
 import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
+import { getReceiptLabels, withPaymentFill } from "../../features/receiptLabels/receiptLabels";
 
 const ReceiptsTable = ({
   receipt,
@@ -44,6 +45,10 @@ const ReceiptsTable = ({
   // "New"/unread highlight for ANY receipt, per the mobile isRead rule.
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
 
+  const labels = getReceiptLabels(receipt);
+  // Gmail imports are shown like any other receipt that needs review.
+  const needsReview = isToBeVerified || labels.autoImported;
+
   const getFormattedDate = () => formatReceiptDate(receipt);
 
   const getReceiptType = () => {
@@ -61,9 +66,15 @@ const ReceiptsTable = ({
   return (
     <>
       {/* Desktop View - Large screens (lg+) */}
-      <div className={`hidden lg:grid receipt-row-grid items-center border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${isToBeVerified ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
+      <div className={`hidden lg:grid receipt-row-grid items-center border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${needsReview ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
         <div className="col-span-8 -mt-1 -mb-1">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} />
+          <ReceiptBadges
+            receipt={receipt}
+            isToBeVerified={isToBeVerified}
+            isNewForwarded={isNewForwarded}
+            autoImported={labels.autoImported}
+            statementMatched={labels.statementMatched}
+          />
         </div>
 
         <div className="text-gray-800 font-medium text-sm xl:text-base flex items-center gap-2.5">
@@ -94,7 +105,7 @@ const ReceiptsTable = ({
 
         <div className="flex items-center gap-2 text-gray-900 font-medium">
           {(() => {
-            const paymentDisplay = getPaymentDisplay(receipt);
+            const paymentDisplay = withPaymentFill(getPaymentDisplay(receipt), labels);
             const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
             if (!hasPayment) {
               return <span className="text-sm xl:text-base text-gray-500">—</span>;
@@ -210,9 +221,15 @@ const ReceiptsTable = ({
       </div>
 
       {/* Tablet View - Medium screens (md to lg) */}
-      <div className={`hidden md:flex lg:hidden flex-col border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${isToBeVerified ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
+      <div className={`hidden md:flex lg:hidden flex-col border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${needsReview ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
         <div className="mb-2">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} />
+          <ReceiptBadges
+            receipt={receipt}
+            isToBeVerified={isToBeVerified}
+            isNewForwarded={isNewForwarded}
+            autoImported={labels.autoImported}
+            statementMatched={labels.statementMatched}
+          />
         </div>
 
         <div className="flex justify-between items-center mb-2">
@@ -243,7 +260,7 @@ const ReceiptsTable = ({
             <div className="font-medium truncate">{receipt.expense_type || "—"}</div>
           </div>
           {(() => {
-            const paymentDisplay = getPaymentDisplay(receipt);
+            const paymentDisplay = withPaymentFill(getPaymentDisplay(receipt), labels);
             const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
             if (!hasPayment) {
               return (

@@ -5,8 +5,9 @@ import FeaturePage from "../shared/FeaturePage";
 import Toast from "../../components/Toast";
 import { useCurrency } from "../../context/CurrencyContext";
 import LedgerLine from "./LedgerLine";
+import AddFromStatementPanel from "./AddFromStatementPanel";
 import ReviewMatchPanel from "./ReviewMatchPanel";
-import { confirmMatch, countUnreconciled, rejectMatch, useStatements } from "./statementsStore";
+import { addReceiptForLine, confirmMatch, countUnreconciled, rejectMatch, useStatements } from "./statementsStore";
 import { formatPeriod } from "./format";
 
 const FILTERS = [
@@ -40,6 +41,8 @@ const Ledger = ({ account, lines, toReview }) => {
   const [toast, setToast] = useState(null);
   const [reviewingId, setReviewingId] = useState(null);
   const reviewing = lines.find((l) => l.id === reviewingId);
+  const [addingId, setAddingId] = useState(null);
+  const adding = lines.find((l) => l.id === addingId);
 
   const years = [...new Set(lines.map((l) => l.date.slice(0, 4)))].sort().reverse();
   // The filters and their counts cover the current statement's year only.
@@ -58,8 +61,13 @@ const Ledger = ({ account, lines, toReview }) => {
 
   const handleLineAction = (line) => {
     if (line.status === "review") setReviewingId(line.id);
-    // Placeholder until the Add Receipt panel is built.
-    else setToast({ type: "info", message: "Add Receipt is coming next." });
+    else setAddingId(line.id);
+  };
+
+  const handleSaveReceipt = (details) => {
+    addReceiptForLine(adding.id, details);
+    setAddingId(null);
+    setToast({ type: "success", message: "Receipt saved and matched." });
   };
 
   const handleConfirm = () => {
@@ -71,7 +79,7 @@ const Ledger = ({ account, lines, toReview }) => {
   const handleReject = () => {
     rejectMatch(reviewing.id);
     setReviewingId(null);
-    setToast({ type: "info", message: "Match rejected. Creating a new receipt is coming next." });
+    setAddingId(reviewing.id);
   };
 
   return (
@@ -144,6 +152,15 @@ const Ledger = ({ account, lines, toReview }) => {
           onConfirm={handleConfirm}
           onReject={handleReject}
           onClose={() => setReviewingId(null)}
+        />
+      )}
+
+      {adding && (
+        <AddFromStatementPanel
+          line={adding}
+          accountName={account.name}
+          onSave={handleSaveReceipt}
+          onClose={() => setAddingId(null)}
         />
       )}
 
