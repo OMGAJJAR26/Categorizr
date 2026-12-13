@@ -1,15 +1,23 @@
 
-const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false }) => {
+import StatementChip from "../features/receiptLabels/StatementChip";
+
+const ReceiptBadges = ({
+  receipt,
+  isToBeVerified = false,
+  isNewForwarded = false,
+  autoImported = false,
+  statementMatched = false,
+}) => {
   const status = receipt.badgeStatus;
   const isQuickbooksLinked = receipt.quickbooksLinked;
 
-  if (!status && !isQuickbooksLinked && !isToBeVerified && !isNewForwarded) return null;
+  if (!status && !isQuickbooksLinked && !isToBeVerified && !isNewForwarded && !autoImported && !statementMatched) return null;
 
   return (
     <div className="flex gap-1 mb-2 flex-wrap">
-      {isToBeVerified && (
+      {(isToBeVerified || autoImported) && (
         <span className="bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          Needs Review
+          {autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}
         </span>
       )}
       {isNewForwarded && (
@@ -31,6 +39,11 @@ const ReceiptBadges = ({ receipt, isToBeVerified = false, isNewForwarded = false
         <span className="bg-white text-emerald-600 text-xs font-semibold px-2 py-1 rounded-full border border-emerald-500 flex items-center gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           <span>QuickBooks</span>
+        </span>
+      )}
+      {statementMatched && (
+        <span className="ml-auto self-center">
+          <StatementChip />
         </span>
       )}
     </div>
