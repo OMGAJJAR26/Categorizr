@@ -76,6 +76,7 @@ import SimpleAlertModal from "../components/SimpleAlertModal";
 import MyNetworkPanel from "../components/network/MyNetworkPanel";
 import { getPendingRequestCount } from "../api/networkApi";
 import { useNavigate } from "react-router-dom";
+import { NEW_FEATURES_ENABLED } from "../features/featureFlags";
 import { useData } from "../context/DataContext";
 import { getReceiptsMatchingPaymentMethod } from "../hooks/usePaymentDisplay";
 import {
@@ -536,7 +537,7 @@ const NAV = [
       { id: "myaccount",  icon: User,    label: "My Account"  },
       { id: "mynetwork",  icon: Network, label: "My Network"  },
       // Items with a `path` open their own page instead of a Settings panel.
-      { id: "emailimport", icon: MailPlus, label: "Email Import (Gmail)", path: "/email-import", isNew: true },
+      { id: "emailimport", icon: MailPlus, label: "Email Import (Gmail)", path: "/email-import", isNew: true, newFeature: true },
     ],
   },
   {
@@ -546,7 +547,7 @@ const NAV = [
       { id: "categories", icon: Tag,        label: "Manage Expense Categories" },
       { id: "payments",   icon: CreditCard, label: "Manage Payment Methods"    },
       { id: "taxes",      icon: Percent,    label: "Manage Tax Types"          },
-      { id: "statements", icon: Landmark,   label: "Statements Hub", path: "/statements", isNew: true },
+      { id: "statements", icon: Landmark,   label: "Statements Hub", path: "/statements", isNew: true, newFeature: true },
     ],
   },
   {
@@ -641,7 +642,7 @@ const Settings = () => {
           <div key={group}>
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] px-2 mb-2">{group}</p>
             <div className="flex flex-col gap-1">
-              {items.map(({ id, icon: Icon, label, soon, path, isNew }) => {
+              {items.filter((item) => NEW_FEATURES_ENABLED || !item.newFeature).map(({ id, icon: Icon, label, soon, path, isNew }) => {
                 const isActive = active === id;
                 return (
                   <button key={id} onClick={() => handleNavClick(id, soon, path)}

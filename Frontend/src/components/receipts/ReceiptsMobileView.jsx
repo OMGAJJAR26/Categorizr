@@ -9,7 +9,15 @@ import { isReceiptUnread } from "../../utils/receiptReadState";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
 import StatementChip from "../../features/receiptLabels/StatementChip";
-import { getReceiptLabels, withPaymentFill } from "../../features/receiptLabels/receiptLabels";
+import FromGmailNote from "../../features/receiptLabels/FromGmailNote";
+import {
+  AUTO_IMPORTED_ROW,
+  FILLED_PAYMENT_TEXT,
+  NO_PAYMENT_TEXT,
+  getReceiptLabels,
+  hasLabel,
+  withPaymentFill,
+} from "../../features/receiptLabels/receiptLabels";
 
 const ReceiptsMobileView = ({
   receipt,
@@ -68,22 +76,19 @@ const ReceiptsMobileView = ({
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
 
   const labels = getReceiptLabels(receipt);
-  // Gmail imports are shown like any other receipt that needs review.
   const needsReview = isToBeVerified || labels.autoImported;
+  // Row look: Gmail imports use the mockup's grey; other receipts that need review keep the existing look.
+  const rowLook = labels.autoImported
+    ? AUTO_IMPORTED_ROW
+    : isToBeVerified
+    ? 'border-slate-400 border-2 bg-slate-50'
+    : isNewForwarded
+    ? 'border-blue-500 border-2 bg-blue-50/30'
+    : 'border-gray-200';
 
   return (
     <>
-    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${needsReview ? 'border-slate-400 border-2 bg-slate-50' : isNewForwarded ? 'border-blue-500 border-2 bg-blue-50/30' : 'border-gray-200'}`}>
-      {needsReview && (
-        <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          {labels.autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}
-        </span>
-      )}
-      {labels.statementMatched && (
-        <span className="self-start">
-          <StatementChip />
-        </span>
-      )}
+    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${rowLook}`}>
       {isNewForwarded && (
         <span className="self-start bg-blue-50 text-blue-600 text-xs font-bold px-2 py-1 rounded-full border border-blue-400 uppercase tracking-wide">
           New
@@ -97,6 +102,16 @@ const ReceiptsMobileView = ({
       {(receipt.badgeStatus === "both" || receipt.badgeStatus === "received") && (
         <span className="self-start bg-white text-blue-500 text-xs font-semibold px-2 py-1 rounded-full border border-blue-500">
           Received
+        </span>
+      )}
+      {needsReview && (
+        <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
+          {labels.autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}
+        </span>
+      )}
+      {labels.statementMatched && (
+        <span className="self-start">
+          <StatementChip />
         </span>
       )}
       <div className={`flex justify-between items-center ${isUnread ? 'text-gray-400' : 'text-gray-800'}`}>
@@ -150,11 +165,20 @@ const ReceiptsMobileView = ({
         </div>
         
         {(() => {
-          const paymentDisplay = withPaymentFill(getPaymentDisplay(receipt), labels);
+          const rawPayment = getPaymentDisplay(receipt);
+          const paymentDisplay = withPaymentFill(rawPayment, labels);
           const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
           if (!hasPayment) {
+            if (!hasLabel(labels)) {
+              return (
+                <div className="col-span-2 text-gray-500 font-medium">-</div>
+              );
+            }
             return (
-              <div className="col-span-2 text-gray-500 font-medium">-</div>
+              <div className="col-span-2 text-gray-500 font-medium">
+                {NO_PAYMENT_TEXT}
+                {labels.autoImported && <FromGmailNote />}
+              </div>
             );
           }
           const logo = getPaymentLogo(receipt);
@@ -168,9 +192,10 @@ const ReceiptsMobileView = ({
                   onError={(e) => { e.target.style.display = 'none'; }}
                 />
               )}
-              <div className={`text-gray-900 font-medium ${isUnread ? 'text-gray-400' : ''}`}>
+              <div className={`${paymentDisplay !== rawPayment ? `font-medium ${FILLED_PAYMENT_TEXT}` : 'text-gray-900 font-medium'} ${isUnread ? 'text-gray-400' : ''}`}>
                 {paymentDisplay}
               </div>
+              {labels.autoImported && <FromGmailNote />}
             </div>
           );
         })()}
