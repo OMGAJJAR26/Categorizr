@@ -53,7 +53,7 @@ const EmailImportPage = () => {
   const connected = phase !== "off";
 
   return (
-    <FeaturePage title="Email Import (Gmail)">
+    <FeaturePage title="Email Import">
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Connected inboxes</h2>
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
