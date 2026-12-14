@@ -5,9 +5,9 @@ const BASE = "inline-flex items-center gap-1 whitespace-nowrap text-xs font-semi
 const STATUS = {
   matched: { label: "Matched", icon: Check, className: "bg-[#84CEC3]/30 text-[#0F5F55] border-[#2E9E8E]" },
   review: { label: "Needs Review", className: "bg-[#FFF1D6] text-[#8A5300] border-[#F5B54A]" },
-  missing: { label: "Add Receipt", icon: Plus, className: "bg-white text-slate-900 border-slate-400" },
-  no_receipt: { label: "No Receipt", className: "bg-transparent text-slate-400 border-transparent" },
-  refund: { label: "Refund", className: "bg-white text-blue-600 border-blue-500" },
+  missing: { label: "Add Receipt", icon: Plus, className: "bg-white text-black border-[#999]" },
+  no_receipt: { label: "No Receipt", className: "bg-transparent text-[#999] border-transparent" },
+  refund: { label: "Refund", className: "bg-white text-[#2979FF] border-[#2979FF]" },
 };
 
 /** Status of one statement line. Becomes a button when `onClick` is given. */

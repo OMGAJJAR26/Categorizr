@@ -9,13 +9,11 @@ import { isReceiptUnread } from "../../utils/receiptReadState";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
 import StatementChip from "../../features/receiptLabels/StatementChip";
-import FromGmailNote from "../../features/receiptLabels/FromGmailNote";
 import {
   AUTO_IMPORTED_ROW,
   FILLED_PAYMENT_TEXT,
-  NO_PAYMENT_TEXT,
+  blankPaymentText,
   getReceiptLabels,
-  hasLabel,
   withPaymentFill,
 } from "../../features/receiptLabels/receiptLabels";
 
@@ -169,16 +167,8 @@ const ReceiptsMobileView = ({
           const paymentDisplay = withPaymentFill(rawPayment, labels);
           const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
           if (!hasPayment) {
-            if (!hasLabel(labels)) {
-              return (
-                <div className="col-span-2 text-gray-500 font-medium">-</div>
-              );
-            }
             return (
-              <div className="col-span-2 text-gray-500 font-medium">
-                {NO_PAYMENT_TEXT}
-                {labels.autoImported && <FromGmailNote />}
-              </div>
+              <div className="col-span-2 text-gray-500 font-medium">{blankPaymentText(labels)}</div>
             );
           }
           const logo = getPaymentLogo(receipt);
@@ -195,7 +185,6 @@ const ReceiptsMobileView = ({
               <div className={`${paymentDisplay !== rawPayment ? `font-medium ${FILLED_PAYMENT_TEXT}` : 'text-gray-900 font-medium'} ${isUnread ? 'text-gray-400' : ''}`}>
                 {paymentDisplay}
               </div>
-              {labels.autoImported && <FromGmailNote />}
             </div>
           );
         })()}

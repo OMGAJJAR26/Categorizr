@@ -44,11 +44,11 @@ export const getReceiptLabels = (receipt) => {
 // Row look for Gmail imports: the mockup's darker grey fill and thin slate border.
 export const AUTO_IMPORTED_ROW = "border-[#64748B] bg-[#E2E8F0]";
 
-// Text for a payment method that came from the statement, and for a labelled receipt without one.
+// Colour of a payment method that came from the statement.
 export const FILLED_PAYMENT_TEXT = "text-[#0F5F55]";
-export const NO_PAYMENT_TEXT = "No payment method";
 
-export const hasLabel = (labels) => labels.autoImported || labels.statementMatched;
+// What a receipt without a payment method shows. Gmail imports say where they came from instead.
+export const blankPaymentText = (labels) => (labels.autoImported ? "from Gmail" : "No payment method");
 
 const isBlankPayment = (display) => !display || display === "-" || display === "—";
 

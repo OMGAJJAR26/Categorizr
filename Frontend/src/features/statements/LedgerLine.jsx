@@ -19,7 +19,7 @@ const LedgerLine = ({ line, onAction }) => {
         </div>
       </div>
       <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-4">
-        <span className={`font-bold ${isCredit ? "text-green-700" : "text-slate-900"}`}>
+        <span className={`font-bold ${isCredit ? "text-[#29A97D]" : "text-slate-900"}`}>
           {isCredit && "−"}
           {formatCurrency(Math.abs(line.amount))}
         </span>

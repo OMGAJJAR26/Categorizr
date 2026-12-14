@@ -11,12 +11,10 @@ import ComingSoonIntegrations from "./ComingSoonIntegrations";
 import {
   AUTO_IMPORTED_ROW,
   FILLED_PAYMENT_TEXT,
-  NO_PAYMENT_TEXT,
+  blankPaymentText,
   getReceiptLabels,
-  hasLabel,
   withPaymentFill,
 } from "../../features/receiptLabels/receiptLabels";
-import FromGmailNote from "../../features/receiptLabels/FromGmailNote";
 
 const ReceiptsTable = ({
   receipt,
@@ -117,15 +115,13 @@ const ReceiptsTable = ({
           {receiptDescription(receipt) || "—"}
         </div>
 
-        <div className={`flex items-center gap-2 text-gray-900 font-medium${labels.autoImported ? " flex-wrap" : ""}`}>
+        <div className="flex items-center gap-2 text-gray-900 font-medium">
           {(() => {
             const rawPayment = getPaymentDisplay(receipt);
             const paymentDisplay = withPaymentFill(rawPayment, labels);
             const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
             if (!hasPayment) {
-              return (
-                <span className="text-sm xl:text-base text-gray-500">{hasLabel(labels) ? NO_PAYMENT_TEXT : "—"}</span>
-              );
+              return <span className="text-sm xl:text-base text-gray-500">{blankPaymentText(labels)}</span>;
             }
             const logo = getPaymentLogo(receipt);
             return (
@@ -144,7 +140,6 @@ const ReceiptsTable = ({
               </>
             );
           })()}
-          {labels.autoImported && <FromGmailNote />}
         </div>
 
         <div className={`text-right font-bold text-sm xl:text-base whitespace-nowrap ${getTotalColor()}`}>
@@ -287,8 +282,7 @@ const ReceiptsTable = ({
               return (
                 <div>
                   <span className="text-gray-500 text-xs uppercase">Payment</span>
-                  <div className="font-medium text-gray-500">{hasLabel(labels) ? NO_PAYMENT_TEXT : "-"}</div>
-                  {labels.autoImported && <FromGmailNote />}
+                  <div className="font-medium text-gray-500">{blankPaymentText(labels)}</div>
                 </div>
               );
             }
@@ -307,7 +301,6 @@ const ReceiptsTable = ({
                   )}
                   <span className={`truncate${paymentDisplay !== rawPayment ? ` ${FILLED_PAYMENT_TEXT}` : ""}`}>{paymentDisplay}</span>
                 </div>
-                {labels.autoImported && <FromGmailNote />}
               </div>
             );
           })()}
