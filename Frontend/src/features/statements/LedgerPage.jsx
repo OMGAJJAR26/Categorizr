@@ -226,7 +226,7 @@ const Ledger = ({ account }) => {
       {adding && (
         <AddFromStatementPanel
           line={adding}
-          accountName={account.name}
+          accountName={account.title}
           categories={categories}
           onSave={handleSaveReceipt}
           onClose={() => setAddingId(null)}
@@ -264,7 +264,7 @@ const LedgerPage = () => {
 
   return (
     <FeaturePage
-      title={account?.name ?? (loaded ? "Account not found" : "Statements")}
+      title={account?.title ?? (loaded ? "Account not found" : "Statements")}
       backTo="/statements"
       backLabel="Statements Hub"
     >

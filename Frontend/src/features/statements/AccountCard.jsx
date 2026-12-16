@@ -31,7 +31,7 @@ const AccountCard = ({ account }) => (
       {account.brand}
     </span>
     <span className="flex-1 min-w-0">
-      <span className="block font-semibold text-slate-900 break-words">{account.name}</span>
+      <span className="block font-semibold text-slate-900 break-words">{account.title}</span>
       <span className="block text-xs text-slate-500">
         {account.lastStatement
           ? `Last statement ${formatStatementDate(account.lastStatement)}`

@@ -66,7 +66,7 @@ const UploadStatementPanel = ({ accounts, onDone, onClose }) => {
           <option value="">Select</option>
           {accounts.map((a) => (
             <option key={a.id} value={a.paymentId}>
-              {a.name}
+              {a.title}
             </option>
           ))}
         </select>

@@ -86,3 +86,18 @@ test("a receipt's payment title and image are read from the app's receipt shape"
   assert.equal(line.receipt.paymentMethod, "Visa •3777");
   assert.equal(line.receipt.image, "https://x.test/a.jpg");
 });
+
+test("accounts with the same name are numbered by id, lowest id first", () => {
+  const record = (id, type) => ({ id, card_type: String(type), card_issuer_name: "Bank of America", card_number: "-" });
+  const citi = { id: 57549, card_type: "2", card_issuer_name: "Citibank", card_number: "-" };
+  // Listed newest first, as the server sends them: the numbers must still follow the ids.
+  const [a, b, c, d] = statementAccounts([record(57555, 10), record(57554, 9), record(57551, 1), citi]);
+  assert.equal(c.title, "Bank of America");
+  assert.equal(b.title, "Bank of America (2)");
+  assert.equal(a.title, "Bank of America (3)");
+  assert.equal(d.title, "Citibank");
+  assert.deepEqual(
+    statementAccounts([citi, record(57551, 1), record(57554, 9), record(57555, 10)]).map((x) => x.title),
+    ["Citibank", "Bank of America", "Bank of America (2)", "Bank of America (3)"]
+  );
+});

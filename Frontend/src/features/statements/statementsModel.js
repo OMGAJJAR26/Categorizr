@@ -31,6 +31,8 @@ export const accountFromPayment = (record) => {
     id: String(record.id),
     paymentId: Number(record.id),
     name: getApiPaymentMethodDisplayName(record) || "Payment method",
+    // The name shown to the user; statementAccounts numbers it when another account has the same name.
+    title: getApiPaymentMethodDisplayName(record) || "Payment method",
     brand: look.short,
     color: look.color,
     hasCardNumber: Boolean(getLast4FromPaymentApiRecord(record)),
@@ -45,12 +47,28 @@ export const accountFromPayment = (record) => {
   };
 };
 
-/** Only real payment methods with an id can own statements; cash can't be on a statement. */
-export const statementAccounts = (apiPaymentMethods) =>
-  (apiPaymentMethods || [])
+/**
+ * Only real payment methods with an id can own statements; cash can't be on a statement.
+ * Accounts with the very same name (no card number to tell them apart) are numbered by id,
+ * lowest id first: "Bank of America", "Bank of America (2)", "Bank of America (3)". Going by id
+ * keeps the numbers the same on every page load.
+ */
+export const statementAccounts = (apiPaymentMethods) => {
+  const accounts = (apiPaymentMethods || [])
     .filter((m) => m && Number(m.id) > 0)
     .filter((m) => getBrandFromPaymentApiRecord(m) !== "Cash")
     .map(accountFromPayment);
+  const byName = new Map();
+  accounts.forEach((a) => byName.set(a.name, [...(byName.get(a.name) || []), a]));
+  const numbered = new Map();
+  byName.forEach((group) => {
+    if (group.length < 2) return;
+    [...group]
+      .sort((a, b) => a.paymentId - b.paymentId)
+      .forEach((a, index) => index > 0 && numbered.set(a.id, `${a.name} (${index + 1})`));
+  });
+  return accounts.map((a) => (numbered.has(a.id) ? { ...a, title: numbered.get(a.id) } : a));
+};
 
 const toIsoDate = (unix) => {
   const ts = resolveReceiptCalendarUnix(unix);
