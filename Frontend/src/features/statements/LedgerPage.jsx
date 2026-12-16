@@ -1,13 +1,18 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import FeaturePage from "../shared/FeaturePage";
+import ErrorNotice from "../shared/ErrorNotice";
 import Toast from "../../components/Toast";
 import { useCurrency } from "../../context/CurrencyContext";
+import { useData } from "../../context/DataContext";
 import LedgerLine from "./LedgerLine";
 import AddFromStatementPanel from "./AddFromStatementPanel";
 import ReviewMatchPanel from "./ReviewMatchPanel";
-import { addReceiptForLine, confirmMatch, countUnreconciled, rejectMatch, useStatements } from "./statementsStore";
+import { createReceiptForLine } from "./addReceiptFromLine";
+import { linkTransaction, unlinkTransaction } from "./statementsApi";
+import { countByStatus, countToReview, statementAccounts } from "./statementsModel";
+import { useLedger } from "./useLedger";
 import { formatPeriod } from "./format";
 
 const FILTERS = [
@@ -26,30 +31,62 @@ const Stat = ({ label, value }) => (
 
 const transactions = (count) => `${count} transaction${count === 1 ? "" : "s"}`;
 
-// `total` is the account's stored figure for an earlier year, if it has one.
-const yearSummary = (lines, total) => {
-  if (total) return `${transactions(total.count)} · ${total.matchedPercent}% matched`;
-  const count = transactions(lines.length);
-  return lines.every((l) => l.status === "matched") ? `${count} · 100% matched` : count;
+const yearSummary = (lines) => {
+  const matched = lines.filter((l) => l.status === "matched").length;
+  return `${transactions(lines.length)} · ${Math.round((matched / lines.length) * 100)}% matched`;
 };
 
-const Ledger = ({ account, lines, toReview }) => {
+const Ledger = ({ account }) => {
   const { formatCurrency } = useCurrency();
+  const { expenseCategories, fetchApiPaymentMethods, silentRefreshData } = useData();
+  const ledger = useLedger(account.paymentId);
+  const { lines, statements } = ledger;
+
   const [filter, setFilter] = useState("all");
   // Years the user has opened or closed by hand; otherwise only the newest is open.
   const [openYears, setOpenYears] = useState({});
   const [toast, setToast] = useState(null);
   const [reviewingId, setReviewingId] = useState(null);
-  const reviewing = lines.find((l) => l.id === reviewingId);
   const [addingId, setAddingId] = useState(null);
+  const reviewing = lines.find((l) => l.id === reviewingId);
   const adding = lines.find((l) => l.id === addingId);
 
+  const categories = useMemo(
+    () => (expenseCategories || []).map((c) => (typeof c === "string" ? c : c?.name)).filter(Boolean),
+    [expenseCategories]
+  );
+
+  if (ledger.status === "loading") {
+    return (
+      <p role="status" className="py-8 text-center text-sm text-slate-500">
+        Loading statement lines…
+      </p>
+    );
+  }
+  if (ledger.status === "error" && lines.length === 0) {
+    return <ErrorNotice error={ledger.error} onRetry={ledger.reload} />;
+  }
+  if (statements.length === 0 && lines.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-slate-500">
+        No statements yet for this account. Upload one in the{" "}
+        <Link to="/statements" className="font-semibold text-blue-600 underline">
+          Statements Hub
+        </Link>
+        .
+      </p>
+    );
+  }
+
+  const latest = statements[0];
+  const latestLines = latest ? lines.filter((l) => l.statementId === latest.id) : lines;
   const years = [...new Set(lines.map((l) => l.date.slice(0, 4)))].sort().reverse();
   // The filters and their counts cover the current statement's year only.
-  const statementYear = account.period.end.slice(0, 4);
-  const statementLines = lines.filter((l) => l.date.startsWith(statementYear));
-  const visible = filter === "all" ? lines : statementLines.filter((l) => l.status === filter);
-  const countFor = (status) => statementLines.filter((l) => l.status === status).length;
+  const statementYear = latest ? latest.period_end.slice(0, 4) : years[0];
+  const yearLines = lines.filter((l) => l.date.startsWith(statementYear));
+  const visible = filter === "all" ? lines : yearLines.filter((l) => l.status === filter);
+  const countFor = (status) => countByStatus(yearLines, status);
+  const totalSpent = latestLines.reduce((sum, l) => sum + l.amount, 0);
 
   // While a filter is on, its results are open so nothing is hidden.
   const isOpen = (year) => openYears[year] ?? (filter !== "all" || year === years[0]);
@@ -64,32 +101,63 @@ const Ledger = ({ account, lines, toReview }) => {
     else setAddingId(line.id);
   };
 
-  const handleSaveReceipt = (details) => {
-    addReceiptForLine(adding.id, details);
-    setAddingId(null);
-    setToast({ type: "success", message: "Receipt saved and matched." });
+  // The receipts list and the card counts changed on the server, so read them again.
+  const refreshElsewhere = () => {
+    fetchApiPaymentMethods();
+    Promise.resolve(silentRefreshData(0)).catch(() => {});
   };
 
-  const handleConfirm = () => {
-    confirmMatch(reviewing.id);
+  const handleConfirm = async () => {
+    ledger.applyRow(await linkTransaction(reviewing.id, reviewing.receiptId));
     setReviewingId(null);
     setToast({ type: "success", message: "Matched. Receipt updated." });
+    refreshElsewhere();
   };
 
-  const handleReject = () => {
-    rejectMatch(reviewing.id);
+  const handleReject = async () => {
+    const id = reviewing.id;
+    ledger.applyRow(await unlinkTransaction(id));
     setReviewingId(null);
-    setAddingId(reviewing.id);
+    setAddingId(id);
+    refreshElsewhere();
+  };
+
+  const handleSaveReceipt = async ({ merchant, category }) => {
+    await createReceiptForLine({ line: adding, account, merchant, category });
+    setAddingId(null);
+    setToast({ type: "success", message: "Receipt saved and matched." });
+    ledger.reload();
+    refreshElsewhere();
   };
 
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
-        <Stat label="Period" value={formatPeriod(account.period)} />
-        <Stat label="Opening" value={formatCurrency(account.openingBalance)} />
-        <Stat label="Closing" value={formatCurrency(account.closingBalance)} />
-        <Stat label="To review" value={toReview} />
+        <Stat
+          label="Period"
+          value={latest ? formatPeriod({ start: latest.period_start, end: latest.period_end }) : "—"}
+        />
+        <Stat label="Total spent" value={formatCurrency(totalSpent)} />
+        <Stat label="Transactions" value={latestLines.length} />
+        <Stat label="To review" value={countToReview(latestLines)} />
       </div>
+
+      {latest && Number(latest.balance_ok) !== 1 && (
+        <p className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <AlertTriangle size={16} className="mt-0.5 flex-none" aria-hidden="true" />
+          The totals on this statement couldn&rsquo;t be verified. Please check the transactions.
+        </p>
+      )}
+      {ledger.truncated && (
+        <p className="mb-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+          Only the newest transactions are shown.
+        </p>
+      )}
+      {ledger.status === "error" && (
+        <div className="mb-4">
+          <ErrorNotice error={ledger.error} onRetry={ledger.reload} />
+        </div>
+      )}
 
       {/* One row that scrolls sideways on phones. */}
       <div className="flex gap-2 mb-4 overflow-x-auto sm:flex-wrap" role="group" aria-label="Filter transactions">
@@ -132,7 +200,7 @@ const Ledger = ({ account, lines, toReview }) => {
                 <Chevron size={15} aria-hidden="true" /> {year}
               </span>
               <span className="text-slate-500">
-                {yearSummary(shown, filter === "all" ? account.yearTotals?.[year] : undefined)}
+                {filter === "all" ? yearSummary(shown) : transactions(shown.length)}
               </span>
             </button>
             {open && (
@@ -159,6 +227,7 @@ const Ledger = ({ account, lines, toReview }) => {
         <AddFromStatementPanel
           line={adding}
           accountName={account.name}
+          categories={categories}
           onSave={handleSaveReceipt}
           onClose={() => setAddingId(null)}
         />
@@ -176,26 +245,36 @@ const Ledger = ({ account, lines, toReview }) => {
 
 const LedgerPage = () => {
   const { accountId } = useParams();
-  const { accounts, transactions } = useStatements();
-  const account = accounts.find((a) => a.id === accountId);
-  const lines = transactions
-    .filter((t) => t.accountId === accountId)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const { apiPaymentMethods, fetchApiPaymentMethods } = useData();
+  const [loaded, setLoaded] = useState(false);
+
+  // Make sure the payment methods are loaded, also when this page is opened directly.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(fetchApiPaymentMethods()).finally(() => !cancelled && setLoaded(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchApiPaymentMethods]);
+
+  const account = useMemo(
+    () => statementAccounts(apiPaymentMethods).find((a) => a.id === accountId),
+    [apiPaymentMethods, accountId]
+  );
 
   return (
-    <FeaturePage title={account?.name ?? "Account not found"} backTo="/statements" backLabel="Statements Hub">
-      {!account && <p className="text-sm text-slate-500">This account doesn&rsquo;t exist.</p>}
-      {account && !account.period && (
-        <p className="text-sm text-slate-500">No statements yet for this account.</p>
+    <FeaturePage
+      title={account?.name ?? (loaded ? "Account not found" : "Statements")}
+      backTo="/statements"
+      backLabel="Statements Hub"
+    >
+      {!account && loaded && <p className="text-sm text-slate-500">This account doesn&rsquo;t exist.</p>}
+      {!account && !loaded && (
+        <p role="status" className="py-8 text-center text-sm text-slate-500">
+          Loading…
+        </p>
       )}
-      {account?.period && (
-        <Ledger
-          key={account.id}
-          account={account}
-          lines={lines}
-          toReview={countUnreconciled(transactions, account.id)}
-        />
-      )}
+      {account && <Ledger key={account.id} account={account} />}
     </FeaturePage>
   );
 };

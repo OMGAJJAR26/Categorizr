@@ -1,8 +1,10 @@
-// Labels for the Main Receipts list that come from the new Gmail import and bank statement
-// features. The backend doesn't send them yet, so for now they only appear in demo mode.
+// Labels for the Main Receipts list that come from the Gmail import and bank statement features.
 //
-// When the APIs exist, replace the two `receipt.…` fields below (their names are
-// placeholders) and delete the demo part.
+// - Statement ✓ is real: the API sends `fk_transaction_id` on every receipt (above 0 = the
+//   receipt is linked to a statement line).
+// - Auto-Imported and the payment-method fill are NOT in the API docs yet. `receipt.autoImported`
+//   is a placeholder name, and the fill only shows in demo mode. Replace them when the backend
+//   says how to tell them apart.
 
 const DEMO_KEY = "categorizr_demo_labels";
 const DEMO_PAYMENT = "Visa *3777";
@@ -22,6 +24,8 @@ const demoModeOn = () => {
   }
 };
 
+const isLinkedToStatement = (receipt) => Number(receipt.fk_transaction_id) > 0;
+
 const demoBucket = (id) => [...String(id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 4;
 
 /** { autoImported, statementMatched, paymentFill } for one receipt. */
@@ -30,13 +34,13 @@ export const getReceiptLabels = (receipt) => {
     const bucket = demoBucket(receipt.id);
     return {
       autoImported: bucket === 0,
-      statementMatched: bucket === 1,
+      statementMatched: bucket === 1 || isLinkedToStatement(receipt),
       paymentFill: bucket === 1 ? DEMO_PAYMENT : "",
     };
   }
   return {
     autoImported: Boolean(receipt.autoImported),
-    statementMatched: Boolean(receipt.statementMatched),
+    statementMatched: isLinkedToStatement(receipt),
     paymentFill: "",
   };
 };

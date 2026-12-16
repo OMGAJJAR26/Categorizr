@@ -18,7 +18,7 @@ const ReconcileStatus = ({ hasStatement, unreconciled }) => {
   );
 };
 
-const AccountCard = ({ account, unreconciled }) => (
+const AccountCard = ({ account }) => (
   <Link
     to={`/statements/${account.id}`}
     className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl shadow-sm p-4 hover:shadow-md hover:border-blue-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -38,7 +38,7 @@ const AccountCard = ({ account, unreconciled }) => (
           : "No statements yet"}
       </span>
     </span>
-    <ReconcileStatus hasStatement={Boolean(account.lastStatement)} unreconciled={unreconciled} />
+    <ReconcileStatus hasStatement={Boolean(account.lastStatement)} unreconciled={account.needsReview} />
     <ChevronRight size={16} className="text-slate-400 flex-shrink-0" aria-hidden="true" />
   </Link>
 );

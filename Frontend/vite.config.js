@@ -272,6 +272,25 @@ export default defineConfig(({ mode }) => {
         target: imageProxyTarget,
         changeOrigin: true,
       },
+      // Statement upload (dev server only): the backend can take about a minute to read a PDF,
+      // so this one path waits up to 3 minutes. It must stay above the general '/api' rule.
+      '/api/statement/uploadStatement': {
+        target: 'https://categorizr.com/emailserver',
+        changeOrigin: true,
+        secure: false,
+        agent: new https.Agent({ keepAlive: true, timeout: 180000 }),
+        proxyTimeout: 180000,
+        timeout: 185000,
+        configure: (proxy) => {
+          proxy.on('error', (err, req, res) => {
+            console.warn('Proxy error for statement upload:', err.message);
+            if (res && !res.headersSent) {
+              res.writeHead(502, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Proxy Error', detail: err.message }));
+            }
+          });
+        },
+      },
       // Existing emailserver APIs stay proxied to production backend
       '/api': {
         target: 'https://categorizr.com/emailserver',
