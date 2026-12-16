@@ -101,3 +101,15 @@ test("accounts with the same name are numbered by id, lowest id first", () => {
     ["Citibank", "Bank of America", "Bank of America (2)", "Bank of America (3)"]
   );
 });
+
+test("a photo URL is saved on the receipt, and no photo means the usual placeholders", () => {
+  const base = { line: { id: "103", date: "2026-09-30", amount: 55.98 }, account: { card: { type: "Visa", last4: "3777", issuer: "" } }, merchant: "Lowe's", category: "Home Improvement", userId: 9 };
+  const withPhoto = buildReceiptPayload({ ...base, mediaUrl: "https://x.test/a.jpg" });
+  assert.equal(withPhoto.receipt_image, "https://x.test/a.jpg");
+  assert.equal(withPhoto.emailAttachment, "https://x.test/a.jpg");
+  assert.equal(withPhoto.transaction_id, 103);
+  const without = buildReceiptPayload(base);
+  assert.equal(without.receipt_image, "0");
+  assert.equal(without.emailAttachment, "0");
+  assert.equal(without.transaction_id, 103);
+});

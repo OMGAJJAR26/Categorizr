@@ -6,6 +6,8 @@ import ErrorNotice from "../shared/ErrorNotice";
 import Toast from "../../components/Toast";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useData } from "../../context/DataContext";
+import { ApiError } from "../shared/apiRequest";
+import { convertHeicToJpegIfNeeded, normalizeMediaUrl } from "../../utils/mediaUrlUtils";
 import LedgerLine from "./LedgerLine";
 import AddFromStatementPanel from "./AddFromStatementPanel";
 import ReviewMatchPanel from "./ReviewMatchPanel";
@@ -38,7 +40,8 @@ const yearSummary = (lines) => {
 
 const Ledger = ({ account }) => {
   const { formatCurrency } = useCurrency();
-  const { expenseCategories, fetchApiPaymentMethods, silentRefreshData } = useData();
+  const { expenseCategories, fetchApiPaymentMethods, silentRefreshData, uploadSingleFileToMedia, repairReceiptMediaOnServer } =
+    useData();
   const ledger = useLedger(account.paymentId);
   const { lines, statements } = ledger;
 
@@ -122,12 +125,28 @@ const Ledger = ({ account }) => {
     refreshElsewhere();
   };
 
-  const handleSaveReceipt = async ({ merchant, category }) => {
-    await createReceiptForLine({ line: adding, account, merchant, category });
+  // The photo (if any) goes through the same upload the main Add Receipt screen uses, then its
+  // URL is saved on the receipt together with the link to this statement line.
+  const handleSaveReceipt = async ({ merchant, category, photoFile }) => {
+    let mediaUrl = "";
+    if (photoFile) {
+      try {
+        const token = localStorage.getItem("token");
+        const uploaded = await uploadSingleFileToMedia(await convertHeicToJpegIfNeeded(photoFile), token);
+        mediaUrl = normalizeMediaUrl(uploaded);
+      } catch {
+        mediaUrl = "";
+      }
+      if (!mediaUrl) throw new ApiError("The photo could not be uploaded. Try again, or remove it and save without it.", "upload");
+    }
+    await createReceiptForLine({ line: adding, account, merchant, category, mediaUrl });
     setAddingId(null);
     setToast({ type: "success", message: "Receipt saved and matched." });
     ledger.reload();
     refreshElsewhere();
+    // The upload attaches the new photo to every receipt on the server; this cleans that up,
+    // as the main Add Receipt screen does.
+    if (mediaUrl) Promise.resolve(repairReceiptMediaOnServer({ force: true })).catch(() => {});
   };
 
   return (

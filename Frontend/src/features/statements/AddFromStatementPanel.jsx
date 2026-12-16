@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { Loader2, Lock } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Image, Loader2, Lock, X } from "lucide-react";
 import ErrorNotice from "../shared/ErrorNotice";
 import { useCurrency } from "../../context/CurrencyContext";
 import SidePanel from "./SidePanel";
@@ -12,12 +12,17 @@ const Row = ({ label, children }) => (
   </div>
 );
 
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
 // Creates a receipt for a statement line. The date, total and payment method come from the
 // line; the merchant starts as the bank's text and can be corrected, and the category is chosen.
+// A photo of the receipt can be added; it is optional.
 const AddFromStatementPanel = ({ line, accountName, categories, onSave, onClose }) => {
   const { formatCurrency } = useCurrency();
   const [merchant, setMerchant] = useState(line.merchant);
   const [category, setCategory] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const fileInputRef = useRef(null);
   const [problem, setProblem] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -31,11 +36,23 @@ const AddFromStatementPanel = ({ line, accountName, categories, onSave, onClose 
     setError(null);
     setBusy(true);
     try {
-      await onSave({ merchant, category });
+      await onSave({ merchant, category, photoFile: photo });
     } catch (e) {
       setError(e);
       setBusy(false);
     }
+  };
+
+  const choosePhoto = (event) => {
+    const chosen = event.target.files?.[0] ?? null;
+    event.target.value = ""; // allow choosing the same file again
+    if (!chosen) return;
+    if (!(chosen.type.startsWith("image/") || /\.(heic|heif)$/i.test(chosen.name))) {
+      return setProblem("Choose an image file (JPG, PNG, HEIC…).");
+    }
+    if (chosen.size > MAX_PHOTO_BYTES) return setProblem("The photo is too large. The maximum is 10 MB.");
+    setProblem("");
+    setPhoto(chosen);
   };
 
   return (
@@ -94,6 +111,34 @@ const AddFromStatementPanel = ({ line, accountName, categories, onSave, onClose 
         </p>
       )}
       {error && <ErrorNotice error={error} onRetry={handleSave} />}
+
+      <input ref={fileInputRef} type="file" accept="image/*,.heic,.heif" className="hidden" onChange={choosePhoto} />
+      {photo ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+          <span className="flex min-w-0 items-center gap-2 text-slate-700">
+            <Image size={16} aria-hidden="true" className="flex-none" />
+            <span className="break-all">{photo.name}</span>
+          </span>
+          <button
+            type="button"
+            aria-label="Remove photo"
+            disabled={busy}
+            onClick={() => setPhoto(null)}
+            className="flex-none text-slate-500 hover:text-slate-900"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileInputRef.current?.click()}
+          className="rounded-xl border border-dashed border-slate-400 bg-white px-4 py-4 text-sm font-medium text-blue-600 hover:border-blue-500"
+        >
+          + Add receipt photo (optional)
+        </button>
+      )}
 
       <p className="text-sm text-slate-500">
         Date, total and payment method come from the statement line and can&rsquo;t be changed here.

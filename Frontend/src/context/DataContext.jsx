@@ -4097,6 +4097,7 @@ setMerchantsWithImages(
         refreshDataAfterAuth,
         silentRefreshData,
         scanReceiptsToDrafts,
+        uploadSingleFileToMedia,
         markRecoveryEmailVerified,
         updateUserProfile,
         calculateSubtotal,

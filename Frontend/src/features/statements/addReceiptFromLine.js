@@ -4,7 +4,7 @@ import { ApiError, apiRequest } from "../shared/apiRequest.js";
 import { parseDateInputToUnix, productDateToApiReceiptDate } from "../../utils/receiptDate.js";
 
 /** The addReceiptv1 body: the same fields the Add Receipt screen sends, plus transaction_id. */
-export const buildReceiptPayload = ({ line, account, merchant, category, userId }) => {
+export const buildReceiptPayload = ({ line, account, merchant, category, userId, mediaUrl = "" }) => {
   const productDate = parseDateInputToUnix(line.date);
   const total = Math.abs(line.amount).toFixed(2);
   return {
@@ -12,7 +12,8 @@ export const buildReceiptPayload = ({ line, account, merchant, category, userId 
     fk_user_id: userId,
     storeName: merchant.trim(),
     product_name: "",
-    emailAttachment: "0",
+    // The photo is already uploaded (uploadmediaV1); the Add Receipt screen stores its URL in both fields.
+    emailAttachment: mediaUrl || "0",
     purchasePrice: total,
     total_amount: total,
     payment_category_type: 0,
@@ -26,7 +27,7 @@ export const buildReceiptPayload = ({ line, account, merchant, category, userId 
     product_date: productDate,
     receipt_date: productDateToApiReceiptDate(productDate),
     expense_type: category,
-    receipt_image: "0",
+    receipt_image: mediaUrl || "0",
     store_image: "",
     notes: "",
     receipt_forwarded: "0",
