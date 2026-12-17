@@ -57,3 +57,7 @@ export const unlinkTransaction = (transactionId) =>
     method: "PUT",
     json: { transaction_id: Number(transactionId), action: 1 },
   });
+
+/** Writes to the live backend: deletes a statement and its lines; linked receipts are unlinked. */
+export const deleteStatement = (statementId) =>
+  call("deleteStatement", { method: "DELETE", query: { id: statementId } });

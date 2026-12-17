@@ -1,10 +1,12 @@
 // Labels for the Main Receipts list that come from the Gmail import and bank statement features.
 //
 // - Statement ✓ is real: the API sends `fk_transaction_id` on every receipt (above 0 = the
-//   receipt is linked to a statement line).
+//   receipt is linked to a statement line). It only shows where the feature flag is on.
 // - Auto-Imported and the payment-method fill are NOT in the API docs yet. `receipt.autoImported`
 //   is a placeholder name, and the fill only shows in demo mode. Replace them when the backend
 //   says how to tell them apart.
+
+import { NEW_FEATURES_ENABLED } from "../featureFlags";
 
 const DEMO_KEY = "categorizr_demo_labels";
 const DEMO_PAYMENT = "Visa *3777";
@@ -24,7 +26,8 @@ const demoModeOn = () => {
   }
 };
 
-const isLinkedToStatement = (receipt) => Number(receipt.fk_transaction_id) > 0;
+// Behind the same feature flag as the Statements screens, so production shows nothing new yet.
+const isLinkedToStatement = (receipt) => NEW_FEATURES_ENABLED && Number(receipt.fk_transaction_id) > 0;
 
 const demoBucket = (id) => [...String(id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 4;
 

@@ -103,8 +103,8 @@ const EmailImportPage = () => {
       )}
 
       <p className="mt-4 text-sm text-slate-500">
-        Found receipts go to Needs Review, labelled &quot;Auto-Imported&quot;. You can still forward receipts to your
-        @categorizr.com address.
+        Receipts found in your Gmail will be added automatically once connecting is available. You can still forward
+        receipts to your @categorizr.com address.
       </p>
       <p className="mt-2 text-sm">
         <Link to="/settings" className="text-blue-600 underline">

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import FeaturePage from "../shared/FeaturePage";
 import ErrorNotice from "../shared/ErrorNotice";
 import Toast from "../../components/Toast";
+import DeleteConfirmationDialog from "../../components/receipts/DeleteConfirmationDialog";
 import { useCurrency } from "../../context/CurrencyContext";
 import { useData } from "../../context/DataContext";
 import { ApiError } from "../shared/apiRequest";
@@ -12,7 +13,7 @@ import LedgerLine from "./LedgerLine";
 import AddFromStatementPanel from "./AddFromStatementPanel";
 import ReviewMatchPanel from "./ReviewMatchPanel";
 import { createReceiptForLine } from "./addReceiptFromLine";
-import { linkTransaction, unlinkTransaction } from "./statementsApi";
+import { deleteStatement, linkTransaction, unlinkTransaction } from "./statementsApi";
 import { countByStatus, countToReview, statementAccounts } from "./statementsModel";
 import { useLedger } from "./useLedger";
 import { formatPeriod } from "./format";
@@ -51,6 +52,8 @@ const Ledger = ({ account }) => {
   const [toast, setToast] = useState(null);
   const [reviewingId, setReviewingId] = useState(null);
   const [addingId, setAddingId] = useState(null);
+  const [statementToDelete, setStatementToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const reviewing = lines.find((l) => l.id === reviewingId);
   const adding = lines.find((l) => l.id === addingId);
 
@@ -110,6 +113,23 @@ const Ledger = ({ account }) => {
     Promise.resolve(silentRefreshData(0)).catch(() => {});
   };
 
+  // Deleting a statement removes its lines on the server and unlinks the receipts that were matched to them.
+  const handleDeleteStatement = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteStatement(statementToDelete.id);
+      setStatementToDelete(null);
+      setToast({ type: "success", message: "Statement deleted." });
+      ledger.reload();
+      refreshElsewhere();
+    } catch (e) {
+      setStatementToDelete(null);
+      setToast({ type: "error", message: e?.message || "The statement could not be deleted." });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleConfirm = async () => {
     ledger.applyRow(await linkTransaction(reviewing.id, reviewing.receiptId));
     setReviewingId(null);
@@ -160,6 +180,32 @@ const Ledger = ({ account }) => {
         <Stat label="Transactions" value={latestLines.length} />
         <Stat label="To review" value={countToReview(latestLines)} />
       </div>
+
+      {statements.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Statements">
+          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Statements</span>
+          {statements.map((statement) => {
+            const period = formatPeriod({ start: statement.period_start, end: statement.period_end });
+            return (
+              <span
+                key={statement.id}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white py-1 pl-3 pr-1 text-sm text-slate-700"
+              >
+                {period} {statement.period_end.slice(0, 4)}
+                <button
+                  type="button"
+                  aria-label={`Delete statement ${period}`}
+                  title="Delete statement"
+                  onClick={() => setStatementToDelete(statement)}
+                  className="rounded-full p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {latest && Number(latest.balance_ok) !== 1 && (
         <p className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -251,6 +297,16 @@ const Ledger = ({ account }) => {
           onClose={() => setAddingId(null)}
         />
       )}
+
+      <DeleteConfirmationDialog
+        isOpen={Boolean(statementToDelete)}
+        onClose={() => !isDeleting && setStatementToDelete(null)}
+        onConfirm={handleDeleteStatement}
+        isDeleting={isDeleting}
+        title="Delete statement"
+        message="Delete this statement? Its lines will be removed."
+        subtext="Receipts matched to its lines are kept, but they are unlinked."
+      />
 
       <Toast
         isVisible={Boolean(toast)}
