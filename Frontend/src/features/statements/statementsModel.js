@@ -4,6 +4,7 @@ import {
   getApiPaymentMethodDisplayName,
   getBrandFromPaymentApiRecord,
   getLast4FromPaymentApiRecord,
+  normalizeLast4,
 } from "../../utils/paymentMethodUtils.js";
 import { resolveReceiptCalendarUnix } from "../../utils/receiptDate.js";
 
@@ -81,6 +82,29 @@ const paymentTitle = (display) => {
   return typeof title === "string" && title.trim() && title.trim() !== "-" ? title.trim() : "";
 };
 
+const receiptAmount = (receipt) => Number(receipt.purchasePrice ?? receipt.purchase_price) || 0;
+
+// Card type with any "*1234" removed, lower case: "MasterCard *7836" -> "mastercard".
+const cardTypeOf = (receipt) =>
+  String(receipt.paymentBrand ?? receipt.payment_method_name ?? receipt.paymentType ?? "")
+    .replace(/\s*\*\s*\d+/g, " ")
+    .trim()
+    .toLowerCase();
+
+// Last 4 digits of the card a receipt was paid with, from its own field or from "Visa *3777".
+const cardLast4Of = (receipt) => {
+  const own = normalizeLast4(receipt.card_last4 || receipt.last_4_digit_card || receipt.last4DigitCard);
+  if (own) return own;
+  const match = String(receipt.paymentType ?? "").match(/\*\s*(\d{3,4})\s*$/);
+  return match ? normalizeLast4(match[1]) : "";
+};
+
+const rawPaymentLabel = (receipt) => {
+  const type = String(receipt.paymentType ?? "").replace(/\s*\*\s*\d+/g, " ").trim();
+  const last4 = cardLast4Of(receipt);
+  return type || last4 ? `${type}${last4 ? ` *${last4}` : ""}`.trim() : "";
+};
+
 const firstImageUrl = (...values) =>
   values.map((v) => String(v ?? "").split(",")[0].trim()).find((v) => /^https?:\/\//i.test(v)) || "";
 
@@ -92,8 +116,8 @@ export const receiptSummary = (receipt) =>
         merchant: receipt.storeName || receipt.merchant || "",
         category: receipt.expense_type || "",
         date: toIsoDate(receipt.product_date),
-        total: Number(receipt.purchasePrice) || 0,
-        paymentMethod: paymentTitle(receipt.paymentDisplay),
+        total: receiptAmount(receipt),
+        paymentMethod: paymentTitle(receipt.paymentDisplay) || rawPaymentLabel(receipt),
         image: firstImageUrl(receipt.receipt_image, receipt.emailAttachment),
       }
     : null;
@@ -119,15 +143,45 @@ export const lineFromRow = (row, receiptsById) => {
 
 const daysBetween = (a, b) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 86400000);
 
-/** "same amount, 1 day apart, payment method blank on the receipt." for the Review Match panel. */
-export const matchReason = (line) => {
-  const receipt = line.receipt;
+/** "same amount, 1 day apart" for one receipt choice in the Review Match panel. */
+export const matchReason = (line, receipt) => {
   if (!receipt) return "";
   const amount = Math.abs(line.amount - receipt.total) < 0.005 ? "same amount" : "amounts differ";
   const days = receipt.date ? daysBetween(line.date, receipt.date) : null;
   const when = days === null ? "" : days === 0 ? ", same day" : `, ${days} day${days === 1 ? "" : "s"} apart`;
-  const payment = receipt.paymentMethod ? "" : ", payment method blank on the receipt";
-  return `${amount}${when}${payment}.`;
+  return `${amount}${when}`;
+};
+
+// A receipt can belong to a line when its date is at most this many days from the line's date.
+export const MATCH_DAYS = 3;
+
+/**
+ * Where to start when asking for receipts: the line's date minus the match window, plus one
+ * extra day so a time-zone difference can't hide a receipt. The server only takes a start date,
+ * so the end of the window is checked in findReceiptChoices.
+ */
+export const receiptWindowStart = (lineDate) =>
+  Math.floor(Date.parse(`${lineDate}T00:00:00Z`) / 1000) - (MATCH_DAYS + 1) * 86400;
+
+/**
+ * Receipts that could belong to a "Needs Review" line (the server only says that more than one
+ * fits, so we look for them): the same card type and last 4 digits as the account, the same
+ * amount, a date within 3 days of the line, and not yet linked to another line. `receipts` are
+ * the raw getreceiptfromdatev1 records. Closest date first.
+ */
+export const findReceiptChoices = ({ line, account, receipts }) => {
+  const last4 = account?.card?.last4;
+  if (!last4) return []; // without a card number nothing can be matched safely
+  const type = String(account.card.type ?? "").trim().toLowerCase();
+  return (receipts || [])
+    .filter((r) => cardLast4Of(r) === last4)
+    .filter((r) => !type || cardTypeOf(r) === type)
+    .filter((r) => Math.abs(receiptAmount(r) - Math.abs(line.amount)) < 0.005)
+    .filter((r) => (Number(r.fk_transaction_id) || 0) === 0)
+    .map((r) => receiptSummary(r))
+    .filter((choice) => choice.date && daysBetween(line.date, choice.date) <= MATCH_DAYS)
+    .sort((a, b) => daysBetween(line.date, a.date) - daysBetween(line.date, b.date) || Number(a.id) - Number(b.id))
+    .map((choice) => ({ ...choice, reason: matchReason(line, choice) }));
 };
 
 /** Lines that still need the user: nothing linked (0) or waiting for review (2). */

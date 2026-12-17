@@ -130,8 +130,8 @@ const Ledger = ({ account }) => {
     }
   };
 
-  const handleConfirm = async () => {
-    ledger.applyRow(await linkTransaction(reviewing.id, reviewing.receiptId));
+  const handleConfirm = async (receiptId) => {
+    ledger.applyRow(await linkTransaction(reviewing.id, receiptId));
     setReviewingId(null);
     setToast({ type: "success", message: "Matched. Receipt updated." });
     refreshElsewhere();
@@ -282,6 +282,7 @@ const Ledger = ({ account }) => {
       {reviewing && (
         <ReviewMatchPanel
           line={reviewing}
+          account={account}
           onConfirm={handleConfirm}
           onReject={handleReject}
           onClose={() => setReviewingId(null)}

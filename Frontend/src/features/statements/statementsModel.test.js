@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countToReview, describeUpload, lineFromRow, matchReason, statementAccounts } from "./statementsModel.js";
+import {
+  countToReview,
+  describeUpload,
+  findReceiptChoices,
+  lineFromRow,
+  matchReason,
+  receiptWindowStart,
+  statementAccounts,
+} from "./statementsModel.js";
 
 const receipt = {
   id: 204190,
@@ -38,7 +46,7 @@ test("status codes map to pill names", () => {
 
 test("match reason", () => {
   const line = lineFromRow({ id: 7, date: "2026-09-26", amount: 9.78, status: 2, fk_receipt_id: 204190 }, new Map([["204190", receipt]]));
-  assert.equal(matchReason(line), "same amount, 1 day apart, payment method blank on the receipt.");
+  assert.equal(matchReason(line, line.receipt), "same amount, 1 day apart");
 });
 
 test("countToReview counts missing and review lines", () => {
@@ -112,4 +120,58 @@ test("a photo URL is saved on the receipt, and no photo means the usual placehol
   assert.equal(without.receipt_image, "0");
   assert.equal(without.emailAttachment, "0");
   assert.equal(without.transaction_id, 103);
+});
+
+// --- Finding receipt choices for a Needs Review line --------------------------------------
+const choiceLine = { id: "102", date: "2026-09-26", amount: 9.78, status: "review" };
+const visa = { card: { type: "Visa", last4: "3777", issuer: "" } };
+const day = (iso) => Date.UTC(...iso.split("-").map((n, i) => (i === 1 ? n - 1 : Number(n))), 12) / 1000;
+const rec = (id, over = {}) => ({
+  id, storeName: `Store ${id}`, purchasePrice: "9.78", product_date: day("2026-09-25"),
+  paymentType: "Visa", last_4_digit_card: "3777", fk_transaction_id: 0, ...over,
+});
+const idsOf = (receipts, account = visa, line = choiceLine) => findReceiptChoices({ line, account, receipts }).map((c) => c.id);
+
+test("a receipt with the same card, amount and a close date is a choice", () => {
+  assert.deepEqual(idsOf([rec(1)]), ["1"]);
+});
+
+test("a different card number or card type is not a choice", () => {
+  assert.deepEqual(idsOf([rec(1, { last_4_digit_card: "1111" }), rec(2, { paymentType: "MasterCard" }), rec(3)]), ["3"]);
+});
+
+test("the card number can come from the payment type text", () => {
+  assert.deepEqual(idsOf([rec(1, { paymentType: "Visa *3777", last_4_digit_card: "" })]), ["1"]);
+  assert.deepEqual(idsOf([rec(2, { paymentType: "Visa *1234", last_4_digit_card: "" })]), []);
+});
+
+test("a different amount is not a choice, and cents are compared exactly", () => {
+  assert.deepEqual(idsOf([rec(1, { purchasePrice: "9.79" }), rec(2, { purchasePrice: "19.78" }), rec(3, { purchasePrice: "9.78" })]), ["3"]);
+  assert.deepEqual(idsOf([rec(4, { purchasePrice: undefined, purchase_price: "9.78" })]), ["4"]);
+});
+
+test("the date must be within 3 days of the line, counting both ways", () => {
+  const near = (iso, id) => rec(id, { product_date: day(iso) });
+  assert.deepEqual(
+    idsOf([near("2026-09-23", 1), near("2026-09-22", 2), near("2026-09-29", 3), near("2026-09-30", 4), near("2026-09-26", 5)]).sort(),
+    ["1", "3", "5"]
+  );
+});
+
+test("a receipt already linked to a line is not a choice", () => {
+  assert.deepEqual(idsOf([rec(1, { fk_transaction_id: 55 }), rec(2, { fk_transaction_id: "0" }), rec(3, { fk_transaction_id: undefined })]), ["2", "3"]);
+});
+
+test("without a card number on the account nothing is matched", () => {
+  assert.deepEqual(idsOf([rec(1)], { card: { type: "Visa", last4: "", issuer: "" } }), []);
+});
+
+test("choices are sorted by how close their date is", () => {
+  const receipts = [rec(1, { product_date: day("2026-09-23") }), rec(2, { product_date: day("2026-09-26") }), rec(3, { product_date: day("2026-09-27") })];
+  assert.deepEqual(idsOf(receipts), ["2", "3", "1"]);
+  assert.equal(findReceiptChoices({ line: choiceLine, account: visa, receipts })[0].reason, "same amount, same day");
+});
+
+test("the request starts 4 days before the line's date (3 days plus one for time zones)", () => {
+  assert.equal(receiptWindowStart("2026-09-26"), Date.UTC(2026, 8, 22) / 1000);
 });
