@@ -175,3 +175,36 @@ test("choices are sorted by how close their date is", () => {
 test("the request starts 4 days before the line's date (3 days plus one for time zones)", () => {
   assert.equal(receiptWindowStart("2026-09-26"), Date.UTC(2026, 8, 22) / 1000);
 });
+
+test("a receipt added 2 weeks after its purchase still matches, because its own date is what counts", () => {
+  const late = rec(21, { product_date: day("2026-09-25"), create_date: day("2026-10-09"), created_at: "2026-10-09 10:00:00" });
+  assert.deepEqual(idsOf([late]), ["21"]);
+  assert.equal(findReceiptChoices({ line: choiceLine, account: visa, receipts: [late] })[0].date, "2026-09-25");
+});
+
+test("the date added to the app can't make a receipt match when the receipt's own date is far off", () => {
+  // Added on the line's own day, but the receipt is dated 16 days earlier.
+  const addedToday = rec(22, { product_date: day("2026-09-10"), create_date: day("2026-09-26") });
+  assert.deepEqual(idsOf([addedToday]), []);
+});
+
+test("the server lookup starts early enough to include a receipt added any time after the line's window", () => {
+  const start = receiptWindowStart("2026-09-26");
+  const addedLater = day("2026-10-09");
+  const addedOnPurchaseDay = day("2026-09-25");
+  assert.ok(addedLater >= start && addedOnPurchaseDay >= start);
+});
+
+test("receipts the screen already linked are left out, even if the list doesn't know yet", () => {
+  assert.deepEqual(
+    findReceiptChoices({ line: choiceLine, account: visa, receipts: [rec(1), rec(2)], excludeIds: new Set(["1"]) }).map((c) => c.id),
+    ["2"]
+  );
+});
+
+test("receipts as the app keeps them (payment shown as a title, image in receipt_image) work too", () => {
+  const kept = rec(31, { paymentDisplay: { title: "Visa •3777" }, receipt_image: "https://x.test/r.jpg" });
+  const [choice] = findReceiptChoices({ line: choiceLine, account: visa, receipts: [kept] });
+  assert.equal(choice.paymentMethod, "Visa •3777");
+  assert.equal(choice.image, "https://x.test/r.jpg");
+});

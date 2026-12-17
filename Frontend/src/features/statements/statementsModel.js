@@ -167,9 +167,13 @@ export const receiptWindowStart = (lineDate) =>
  * Receipts that could belong to a "Needs Review" line (the server only says that more than one
  * fits, so we look for them): the same card type and last 4 digits as the account, the same
  * amount, a date within 3 days of the line, and not yet linked to another line. `receipts` are
- * the raw getreceiptfromdatev1 records. Closest date first.
+ * getreceiptfromdatev1 records, raw or as the app keeps them. Closest date first.
+ *
+ * The date compared is the receipt's own date (`product_date`, the date on the receipt). When the
+ * receipt was added to the app plays no part, so a receipt added weeks after the purchase still
+ * matches. `excludeIds` are receipts already linked here that the list may not know about yet.
  */
-export const findReceiptChoices = ({ line, account, receipts }) => {
+export const findReceiptChoices = ({ line, account, receipts, excludeIds }) => {
   const last4 = account?.card?.last4;
   if (!last4) return []; // without a card number nothing can be matched safely
   const type = String(account.card.type ?? "").trim().toLowerCase();
@@ -178,6 +182,7 @@ export const findReceiptChoices = ({ line, account, receipts }) => {
     .filter((r) => !type || cardTypeOf(r) === type)
     .filter((r) => Math.abs(receiptAmount(r) - Math.abs(line.amount)) < 0.005)
     .filter((r) => (Number(r.fk_transaction_id) || 0) === 0)
+    .filter((r) => !excludeIds?.has(String(r.id)))
     .map((r) => receiptSummary(r))
     .filter((choice) => choice.date && daysBetween(line.date, choice.date) <= MATCH_DAYS)
     .sort((a, b) => daysBetween(line.date, a.date) - daysBetween(line.date, b.date) || Number(a.id) - Number(b.id))

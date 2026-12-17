@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Loader2, Receipt } from "lucide-react";
 import ErrorNotice from "../shared/ErrorNotice";
+import { useData } from "../../context/DataContext";
 import { useCurrency } from "../../context/CurrencyContext";
 import SidePanel from "./SidePanel";
 import { formatDayMonth, formatStatementDate } from "./format";
@@ -56,9 +57,14 @@ const Choice = ({ choice, selected, disabled, onSelect, formatCurrency }) => (
 // more than one receipt fits, so the choices are found here. Confirm links the picked receipt;
 // Reject takes the line back to "+ Add Receipt". Both are saved on the server: while one runs the
 // buttons wait, and a failure is shown here.
-const ReviewMatchPanel = ({ line, account, onConfirm, onReject, onClose }) => {
+const ReviewMatchPanel = ({ line, account, usedReceiptIds, onConfirm, onReject, onClose }) => {
   const { formatCurrency } = useCurrency();
-  const found = useReceiptChoices(line, account);
+  const { receipts, loading, error: receiptsError } = useData();
+  const found = useReceiptChoices(line, account, {
+    receipts,
+    ready: !loading && !receiptsError,
+    excludeIds: usedReceiptIds,
+  });
   const [pickedId, setPickedId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -100,6 +106,15 @@ const ReviewMatchPanel = ({ line, account, onConfirm, onReject, onClose }) => {
             {noCardNumber
               ? "This payment method has no card number, so receipts can't be matched automatically."
               : "No matching receipt found. Same card, same amount and a date within 3 days. You can create a new receipt instead."}
+            {found.source === "memory" && (
+              <>
+                {" "}
+                <button type="button" onClick={found.checkServer} className="font-semibold text-blue-600 underline">
+                  Check again
+                </button>{" "}
+                to look in your account for receipts added recently.
+              </>
+            )}
           </p>
         )}
         {found.choices.map((choice) => (

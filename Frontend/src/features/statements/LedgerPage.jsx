@@ -57,6 +57,13 @@ const Ledger = ({ account }) => {
   const reviewing = lines.find((l) => l.id === reviewingId);
   const adding = lines.find((l) => l.id === addingId);
 
+  // Receipts already linked to a line here. The app's receipts list can lag a moment behind a link
+  // that was just saved, so these are never offered as choices again.
+  const usedReceiptIds = useMemo(
+    () => new Set(lines.filter((l) => l.receiptId > 0).map((l) => String(l.receiptId))),
+    [lines]
+  );
+
   const categories = useMemo(
     () => (expenseCategories || []).map((c) => (typeof c === "string" ? c : c?.name)).filter(Boolean),
     [expenseCategories]
@@ -283,6 +290,7 @@ const Ledger = ({ account }) => {
         <ReviewMatchPanel
           line={reviewing}
           account={account}
+          usedReceiptIds={usedReceiptIds}
           onConfirm={handleConfirm}
           onReject={handleReject}
           onClose={() => setReviewingId(null)}
