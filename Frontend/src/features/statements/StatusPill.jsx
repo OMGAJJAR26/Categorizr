@@ -7,7 +7,6 @@ const STATUS = {
   review: { label: "Needs Review", className: "bg-[#FFF1D6] text-[#8A5300] border-[#F5B54A]" },
   missing: { label: "Add Receipt", icon: Plus, className: "bg-white text-black border-[#999]" },
   no_receipt: { label: "No Receipt", className: "bg-transparent text-[#999] border-transparent" },
-  refund: { label: "Refund", className: "bg-white text-[#2979FF] border-[#2979FF]" },
 };
 
 /** Status of one statement line. Becomes a button when `onClick` is given. */

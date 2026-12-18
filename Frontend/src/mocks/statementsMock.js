@@ -2,7 +2,7 @@
 // No API calls anywhere in these features: when the backend is ready, replace these
 // exports with real requests.
 //
-// Line status: "matched" | "review" | "missing" | "no_receipt" | "refund"
+// Line status: "matched" | "review" | "missing" | "no_receipt"
 
 export const mockAccounts = [
   {
@@ -76,7 +76,6 @@ export const mockTransactions = [
   line("v3", "visa-3777", "2026-09-27", "Home Depot", "Home Improvement", 250, "missing"),
   line("v4", "visa-3777", "2026-09-30", "Lowe's", "Home Improvement", 55.98, "missing"),
   line("v5", "visa-3777", "2026-09-30", "Monthly fee", "Bank fee", 12, "no_receipt"),
-  line("v6", "visa-3777", "2026-09-30", "Refund, Best Buy", "", -200, "refund"),
   line("v7", "visa-3777", "2025-12-18", "Staples", "Office Supplies", 84.2, "matched"),
   line("v8", "visa-3777", "2025-11-04", "Shell", "Fuel", 61.35, "matched"),
 
