@@ -20,3 +20,14 @@ export const getGmailConnectionStatus = (options) => call("getGmailConnectionSta
  */
 export const connectGmailWithCode = (code, options) =>
   call("connectGmailWithCode", { method: "POST", json: { code }, ...options });
+
+/** Read-only: sync information of one Gmail account (last successful import, first-sync flag, status). */
+export const getGmailSyncHistory = (gmailEmail, options) =>
+  call("getGmailSyncHistory", { query: { gmail_email: gmailEmail }, ...options });
+
+/**
+ * Despite the name, this does not read Gmail. It re-reads the backend's saved sync state for one
+ * account (is it active, last successful sync, first sync still pending). It is a POST that only reads.
+ */
+export const checkNewEmails = (gmailEmail, options) =>
+  call("checkNewEmails", { method: "POST", json: { gmail_email: gmailEmail }, ...options });
