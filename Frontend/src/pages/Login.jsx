@@ -2,17 +2,15 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthPageLayout from "../components/auth/AuthPageLayout";
 import {
-  AuthFormCard,
   AuthPrimaryButton,
-  AuthSecondaryButton,
-  AuthDivider,
-  AuthFooter,
   AuthPasswordToggle,
+  AuthLabel,
+  AuthTextLink,
+  AuthErrorBanner,
   authInputClass,
   authPasswordInputClass,
-  AuthTextLink,
   authErrorClass,
-} from "../components/auth/AuthFormCard";
+} from "../components/auth/AuthFormParts";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { useLoader } from "../context/LoaderContext";
@@ -120,94 +118,68 @@ const Login = () => {
   };
 
   return (
-    <AuthPageLayout>
-      <Formik
-        initialValues={{ userName: "", password: "" }}
-        validationSchema={validationSchema}
-        onSubmit={handleLogin}
-      >
-        {() => (
-          <Form className="w-full flex justify-center">
-            <AuthFormCard title="Login">
+    <>
+      <AuthPageLayout active="login">
+        <Formik
+          initialValues={{ userName: "", password: "" }}
+          validationSchema={validationSchema}
+          onSubmit={handleLogin}
+        >
+          {() => (
+            <Form>
               {authError && (
-                <div
-                  role="alert"
-                  className="mb-6 rounded-xl bg-red-500 text-white px-4 py-3 shadow-lg text-center"
-                >
-                  <p className="font-bold text-sm">{authError.title}</p>
-                  {authError.subtitle && (
-                    <p className="text-sm text-red-50/95 mt-0.5">
-                      {authError.subtitle}
-                    </p>
-                  )}
-                </div>
+                <AuthErrorBanner title={authError.title} subtitle={authError.subtitle} />
               )}
 
-              <div>
+              <AuthLabel htmlFor="login-username">Username or email</AuthLabel>
+              <div className="a2-field">
                 <Field
+                  id="login-username"
                   name="userName"
                   type="text"
                   placeholder="Enter Username or Email"
                   autoComplete="username"
                   className={authInputClass}
                 />
-                <ErrorMessage
-                  name="userName"
-                  component="div"
-                  className={authErrorClass}
-                />
-                <AuthTextLink onClick={() => setShowUsernameModel(true)}>
-                  Forgot Username?
-                </AuthTextLink>
               </div>
+              <ErrorMessage name="userName" component="div" className={authErrorClass} />
+              <AuthTextLink onClick={() => setShowUsernameModel(true)}>
+                Forgot Username?
+              </AuthTextLink>
 
-              <div className="mt-5">
-                <div className="relative">
-                  <Field
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter Password"
-                    autoComplete="current-password"
-                    className={authPasswordInputClass}
-                  />
-                  <AuthPasswordToggle
-                    showPassword={showPassword}
-                    onToggle={() => setShowPassword(!showPassword)}
-                  />
-                </div>
-                <ErrorMessage
+              <AuthLabel htmlFor="login-password">Password</AuthLabel>
+              <div className="a2-field">
+                <Field
+                  id="login-password"
                   name="password"
-                  component="div"
-                  className={authErrorClass}
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter Password"
+                  autoComplete="current-password"
+                  className={authPasswordInputClass}
                 />
-                <AuthTextLink onClick={() => setShowForgotModal(true)}>
-                  Forgot Password?
-                </AuthTextLink>
+                <AuthPasswordToggle
+                  showPassword={showPassword}
+                  onToggle={() => setShowPassword(!showPassword)}
+                />
               </div>
+              <ErrorMessage name="password" component="div" className={authErrorClass} />
+              <AuthTextLink onClick={() => setShowForgotModal(true)}>
+                Forgot Password?
+              </AuthTextLink>
 
-              <AuthPrimaryButton>
-                <b>Sign In</b>
-              </AuthPrimaryButton>
+              <AuthPrimaryButton>Sign In</AuthPrimaryButton>
+            </Form>
+          )}
+        </Formik>
+      </AuthPageLayout>
 
-              <AuthDivider />
-
-              <AuthSecondaryButton onClick={() => navigate("/signup")}>
-                <b>Sign Up</b>
-              </AuthSecondaryButton>
-
-              <AuthFooter />
-            </AuthFormCard>
-          </Form>
+        {showForgotModal && (
+          <ForgotPasswordModal onClose={() => setShowForgotModal(false)} />
         )}
-      </Formik>
-
-      {showForgotModal && (
-        <ForgotPasswordModal onClose={() => setShowForgotModal(false)} />
-      )}
-      {showUsernameModel && (
-        <ForgotUsernameModal onClose={() => setShowUsernameModel(false)} />
-      )}
-    </AuthPageLayout>
+        {showUsernameModel && (
+          <ForgotUsernameModal onClose={() => setShowUsernameModel(false)} />
+        )}
+    </>
   );
 };
 

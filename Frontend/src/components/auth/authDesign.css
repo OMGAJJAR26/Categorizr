@@ -1,0 +1,356 @@
+/* Sign In / Sign Up design. Every rule is scoped to an `a2-` class so nothing here
+   touches the rest of the app. The two fonts are only requested by the browser when an
+   element on these two pages uses them. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../assets/fonts/BricolageGrotesque-auth.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../assets/fonts/BricolageGrotesque-auth.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../../assets/fonts/BricolageGrotesque-auth.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../assets/fonts/Inter-auth.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../assets/fonts/Inter-auth.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../assets/fonts/Inter-auth.woff2") format("woff2");
+}
+
+.a2-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Inter", sans-serif;
+  color: #0f172a;
+  line-height: normal;
+  /* index.css thins text app-wide; the design is drawn with the browser default. */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+  background:
+    radial-gradient(
+      900px 520px at 85% 10%,
+      #e3edff 0%,
+      rgba(227, 237, 255, 0) 70%
+    ),
+    #f4f7fc;
+  -webkit-text-size-adjust: 100%;
+}
+.a2-root *,
+.a2-root *::before,
+.a2-root *::after {
+  box-sizing: border-box;
+}
+
+.a2-header {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 24px;
+}
+.a2-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid #e5e7eb;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+}
+.a2-back:hover {
+  border-color: #c3d4f0;
+}
+
+.a2-main {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 8px 24px 56px;
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+
+.a2-shell {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #d7e3f8;
+  box-shadow: 0 30px 70px rgba(18, 51, 137, 0.18);
+}
+
+/* Left panel */
+.a2-brand {
+  background: linear-gradient(155deg, #123389 0%, #2979ff 135%);
+  color: #fff;
+  padding: 52px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.a2-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.a2-eyebrow::before {
+  content: "";
+  width: 32px;
+  height: 1px;
+  background: #fff;
+}
+.a2-brand h1 {
+  margin: 0;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: clamp(38px, 4.8vw, 60px);
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+}
+.a2-brand h1 em {
+  font-style: normal;
+  color: #a9cbff;
+}
+.a2-sub {
+  font-size: 18px;
+  line-height: 1.55;
+  color: #dce8ff;
+  margin: 18px 0 28px;
+  max-width: 460px;
+}
+
+/* Right side */
+.a2-formside {
+  padding: 44px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.a2-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+  align-self: flex-start;
+  margin-bottom: 24px;
+}
+.a2-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #eef3fb;
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+.a2-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 600;
+  font-size: 15px;
+  color: #475569;
+  text-decoration: none;
+}
+.a2-tabs a[aria-current="page"] {
+  background: #fff;
+  color: #1d5fd6;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.a2-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.a2-field {
+  position: relative;
+}
+.a2-input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0;
+  border: 1.5px solid #d7e3f8;
+  border-radius: 14px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 16px;
+  color: #0f172a;
+  background: #fff;
+}
+.a2-input::placeholder {
+  color: #94a3b8;
+}
+.a2-input:focus {
+  outline: none;
+  border-color: #2979ff;
+  box-shadow: 0 0 0 4px rgba(41, 121, 255, 0.15);
+}
+.a2-input.a2-has-eye {
+  padding-right: 56px;
+}
+.a2-eye {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #64748b;
+  cursor: pointer;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.a2-eye:hover {
+  color: #1d5fd6;
+}
+.a2-fl {
+  font-size: 13px;
+  text-align: right;
+  margin: 8px 2px 18px;
+}
+.a2-linkbtn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d5fd6;
+  cursor: pointer;
+}
+.a2-gap {
+  height: 18px;
+}
+.a2-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #2979ff;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.a2-btn:hover {
+  background: #1d5fd6;
+}
+.a2-fine {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #475569;
+}
+.a2-fine a {
+  color: #1d5fd6;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* Messages that sit above the form inside the card. */
+.a2-error {
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+.a2-banner,
+.a2-notice {
+  margin: 0 0 18px;
+  border-radius: 14px;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.a2-banner p,
+.a2-notice p {
+  margin: 0;
+}
+.a2-banner strong,
+.a2-notice strong {
+  font-weight: 700;
+}
+.a2-banner {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.a2-notice {
+  border: 1px solid #f3dc8a;
+  background: #fff1bf;
+  color: #7a5a00;
+}
+
+@media (max-width: 900px) {
+  .a2-shell {
+    grid-template-columns: 1fr;
+    border-radius: 24px;
+  }
+  .a2-brand {
+    display: none;
+  }
+  .a2-formside {
+    padding: 28px 22px;
+  }
+}

@@ -4,16 +4,13 @@ import Toast from "../components/Toast";
 import SimpleAlertModal from "../components/SimpleAlertModal";
 import AuthPageLayout from "../components/auth/AuthPageLayout";
 import {
-  AuthFormCard,
   AuthPrimaryButton,
-  AuthSecondaryButton,
-  AuthDivider,
-  AuthFooter,
   AuthPasswordToggle,
+  AuthLabel,
   authInputClass,
   authPasswordInputClass,
   authErrorClass,
-} from "../components/auth/AuthFormCard";
+} from "../components/auth/AuthFormParts";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useLoader } from "../context/LoaderContext";
@@ -252,14 +249,13 @@ const Signup = () => {
   };
 
   return (
-    <AuthPageLayout>
-      <form
-        onSubmit={handleFormSubmit}
-        className="w-full flex justify-center"
-      >
-        <AuthFormCard title="Sign Up">
-          <div className="mb-5">
+    <>
+      <AuthPageLayout active="signup">
+        <form onSubmit={handleFormSubmit}>
+          <AuthLabel htmlFor="signup-username">Username</AuthLabel>
+          <div className="a2-field">
             <input
+              id="signup-username"
               type="text"
               name="userName"
               placeholder="Username"
@@ -270,78 +266,77 @@ const Signup = () => {
               maxLength={30}
               className={authInputClass}
             />
-            {formik.touched.userName && formik.errors.userName && (
-              <div className={authErrorClass}>{formik.errors.userName}</div>
-            )}
           </div>
+          {formik.touched.userName && formik.errors.userName && (
+            <div className={authErrorClass}>{formik.errors.userName}</div>
+          )}
 
-          <div className="mb-5">
+          <div className="a2-gap" />
+
+          <AuthLabel htmlFor="signup-email">Email address</AuthLabel>
+          <div className="a2-field">
             <input
+              id="signup-email"
               type="email"
               name="emailAddress"
               placeholder="Email Address"
+              autoComplete="email"
               value={formik.values.emailAddress}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               className={authInputClass}
             />
-            {formik.touched.emailAddress && formik.errors.emailAddress && (
-              <div className={authErrorClass}>{formik.errors.emailAddress}</div>
-            )}
           </div>
+          {formik.touched.emailAddress && formik.errors.emailAddress && (
+            <div className={authErrorClass}>{formik.errors.emailAddress}</div>
+          )}
 
-          <div>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="Enter Password"
-                autoComplete="new-password"
-                value={formik.values.password}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                className={authPasswordInputClass}
-              />
-              <AuthPasswordToggle
-                showPassword={showPassword}
-                onToggle={() => setShowPassword((s) => !s)}
-              />
-            </div>
-            {formik.touched.password && formik.errors.password && (
-              <div className={authErrorClass}>{formik.errors.password}</div>
-            )}
+          <div className="a2-gap" />
+
+          <AuthLabel htmlFor="signup-password">Password</AuthLabel>
+          <div className="a2-field">
+            <input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              placeholder="Enter Password"
+              autoComplete="new-password"
+              value={formik.values.password}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              className={authPasswordInputClass}
+            />
+            <AuthPasswordToggle
+              showPassword={showPassword}
+              onToggle={() => setShowPassword((s) => !s)}
+            />
           </div>
+          {formik.touched.password && formik.errors.password && (
+            <div className={authErrorClass}>{formik.errors.password}</div>
+          )}
 
-          <AuthPrimaryButton>
-            <b>Sign Up</b>
-          </AuthPrimaryButton>
+          <div className="a2-gap" />
 
-          <AuthDivider />
+          <AuthPrimaryButton>Sign Up</AuthPrimaryButton>
+        </form>
+      </AuthPageLayout>
 
-          <AuthSecondaryButton onClick={() => navigate("/login")}>
-            <b>Sign In</b>
-          </AuthSecondaryButton>
-
-          <AuthFooter />
-        </AuthFormCard>
-      </form>
-
-      <Toast
-        isVisible={toastConfig.isVisible}
-        message={toastConfig.message}
-        type={toastConfig.type}
-        onClose={() =>
-          setToastConfig((prev) => ({ ...prev, isVisible: false }))
-        }
-      />
-
-      {alertMsg && (
-        <SimpleAlertModal
-          message={alertMsg}
-          onClose={() => setAlertMsg(null)}
+        <Toast
+          isVisible={toastConfig.isVisible}
+          message={toastConfig.message}
+          type={toastConfig.type}
+          onClose={() =>
+            setToastConfig((prev) => ({ ...prev, isVisible: false }))
+          }
         />
-      )}
-    </AuthPageLayout>
+
+        {alertMsg && (
+          <SimpleAlertModal
+            message={alertMsg}
+            onClose={() => setAlertMsg(null)}
+          />
+        )}
+    </>
   );
 };
 

@@ -19,14 +19,11 @@ const AuthNotice = () => {
   if (!notice?.title) return null;
 
   return (
-    <div
-      role="status"
-      className="mb-6 rounded-xl border border-amber-300/50 bg-amber-300/15 px-4 py-3 text-center text-amber-50"
-    >
-      <p className="font-bold text-sm">{notice.title}</p>
-      {notice.subtitle && (
-        <p className="text-sm text-amber-50/90 mt-0.5">{notice.subtitle}</p>
-      )}
+    <div role="status" className="a2-notice">
+      <p>
+        <strong>{notice.title}</strong>
+      </p>
+      {notice.subtitle && <p>{notice.subtitle}</p>}
     </div>
   );
 };
