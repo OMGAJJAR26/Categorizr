@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useData } from "../../context/DataContext";
 import { checkNewEmails, disconnectGmail, getGmailSyncHistory } from "./gmailSyncApi";
 import { describeSync, isInactive } from "./syncInfo";
 import { isScanFailed, isScanFinished, lastScanText, scanErrorText, scanPercent, scanProgressText, scanSummaryText } from "./scanModel";
@@ -69,7 +70,18 @@ const GmailAccountRow = ({ account, onConnect, canConnect, onChanged, autoStart,
       .then(setInfo)
       .catch(() => {});
 
-  const scan = useGmailScan(email, { onDone: refreshInfo });
+  const { silentRefreshData } = useData();
+
+  // A finished scan that saved receipts: re-read the receipts so they show up in the list,
+  // labelled Auto-Imported and in Needs Review.
+  const handleScanDone = (done) => {
+    refreshInfo();
+    if (isScanFinished(done) && Number(done.receipts_found) > 0) {
+      Promise.resolve(silentRefreshData(0)).catch(() => {});
+    }
+  };
+
+  const scan = useGmailScan(email, { onDone: handleScanDone });
   const scanning = scan.phase === "starting" || scan.phase === "running";
 
   useEffect(() => {

@@ -3,7 +3,8 @@
 // - Statement ✓ is real: the API sends `fk_transaction_id` on every receipt (above 0 = the
 //   receipt is linked to a statement line).
 // - Auto-Imported is real: the API sends `is_auto_imported` (true = the daily Gmail sync imported
-//   the receipt). Both labels only show where the feature flag is on.
+//   the receipt, or the Scan button on the Email Import page; both put it in Needs Review).
+//   Both labels only show where the feature flag is on.
 // - The payment-method fill is NOT in the API docs yet, so it only shows in demo mode.
 
 import { NEW_FEATURES_ENABLED } from "../featureFlags";

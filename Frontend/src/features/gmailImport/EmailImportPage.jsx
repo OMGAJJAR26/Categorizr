@@ -142,7 +142,7 @@ const EmailImportPage = () => {
       )}
 
       <p className="mt-4 text-sm text-slate-500">
-        Receipts found in your Gmail are saved to your receipts. You can also forward receipts to your
+        Found receipts go to Needs Review, labelled {'"Auto-Imported"'}. You can still forward receipts to your
         @categorizr.com address.
       </p>
       <p className="mt-2 text-sm">
