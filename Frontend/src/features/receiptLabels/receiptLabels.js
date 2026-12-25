@@ -1,10 +1,10 @@
 // Labels for the Main Receipts list that come from the Gmail import and bank statement features.
 //
 // - Statement ✓ is real: the API sends `fk_transaction_id` on every receipt (above 0 = the
-//   receipt is linked to a statement line). It only shows where the feature flag is on.
-// - Auto-Imported and the payment-method fill are NOT in the API docs yet. `receipt.autoImported`
-//   is a placeholder name, and the fill only shows in demo mode. Replace them when the backend
-//   says how to tell them apart.
+//   receipt is linked to a statement line).
+// - Auto-Imported is real: the API sends `is_auto_imported` (true = the daily Gmail sync imported
+//   the receipt). Both labels only show where the feature flag is on.
+// - The payment-method fill is NOT in the API docs yet, so it only shows in demo mode.
 
 import { NEW_FEATURES_ENABLED } from "../featureFlags";
 
@@ -28,6 +28,7 @@ const demoModeOn = () => {
 
 // Behind the same feature flag as the Statements screens, so production shows nothing new yet.
 const isLinkedToStatement = (receipt) => NEW_FEATURES_ENABLED && Number(receipt.fk_transaction_id) > 0;
+const isImportedFromGmail = (receipt) => NEW_FEATURES_ENABLED && receipt.is_auto_imported === true;
 
 const demoBucket = (id) => [...String(id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 4;
 
@@ -36,13 +37,13 @@ export const getReceiptLabels = (receipt) => {
   if (demoModeOn()) {
     const bucket = demoBucket(receipt.id);
     return {
-      autoImported: bucket === 0,
+      autoImported: bucket === 0 || isImportedFromGmail(receipt),
       statementMatched: bucket === 1 || isLinkedToStatement(receipt),
       paymentFill: bucket === 1 ? DEMO_PAYMENT : "",
     };
   }
   return {
-    autoImported: Boolean(receipt.autoImported),
+    autoImported: isImportedFromGmail(receipt),
     statementMatched: isLinkedToStatement(receipt),
     paymentFill: "",
   };

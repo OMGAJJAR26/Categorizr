@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import FeaturePage from "../shared/FeaturePage";
 import ErrorNotice from "../shared/ErrorNotice";
-import GmailAccountRow from "./GmailAccountRow";
+import GmailAccountRow, { GmailSwitch } from "./GmailAccountRow";
 import { connectGmailWithCode, getGmailConnectionStatus } from "./gmailSyncApi";
 import { isQuietGoogleError, loadGoogleScript, requestGoogleCode } from "./googleSignIn";
 
@@ -16,6 +16,7 @@ const EmailImportPage = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [connect, setConnect] = useState({ busy: false, error: null, done: false });
   const [googleReady, setGoogleReady] = useState(false);
+  const [autoScanFor, setAutoScanFor] = useState(null);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -37,8 +38,9 @@ const EmailImportPage = () => {
     setConnect({ busy: true, error: null, done: false });
     try {
       const code = await requestGoogleCode(GOOGLE_CLIENT_ID);
-      await connectGmailWithCode(code);
+      const connected = await connectGmailWithCode(code);
       if (!mounted.current) return;
+      setAutoScanFor(connected.gmail_email || null); // like the design: connecting starts the first scan
       setConnect({ busy: false, error: null, done: true });
       setReloadKey((n) => n + 1); // reload the list with getGmailConnectionStatus
     } catch (error) {
@@ -60,6 +62,7 @@ const EmailImportPage = () => {
   }, [reloadKey]);
 
   const accounts = state.data?.accounts ?? [];
+  const connectDisabled = !GOOGLE_CLIENT_ID || !googleReady || connect.busy;
 
   return (
     <FeaturePage title="Email Import">
@@ -77,25 +80,49 @@ const EmailImportPage = () => {
       {state.status === "ready" && (
         <>
           {accounts.length === 0 ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="font-semibold text-slate-900">Gmail</div>
-              <p className="text-sm text-slate-500">{state.data.message}</p>
+            <section className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-slate-300 bg-white font-bold text-red-600"
+              >
+                G
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold text-slate-900">Gmail</div>
+                <p className="text-sm text-slate-500">{state.data.message || "Not connected"}</p>
+              </div>
+              <GmailSwitch
+                checked={false}
+                disabled={connectDisabled}
+                onClick={handleConnect}
+                label="Connect Gmail"
+              />
             </section>
           ) : (
             <ul className="flex flex-col gap-2">
               {accounts.map((account) => (
-                <GmailAccountRow key={account.gmail_email} account={account} />
+                <GmailAccountRow
+                  key={account.gmail_email}
+                  account={account}
+                  onConnect={handleConnect}
+                  canConnect={!connectDisabled}
+                  onChanged={() => setReloadKey((n) => n + 1)}
+                  autoStart={account.gmail_email === autoScanFor}
+                  onAutoStarted={() => setAutoScanFor(null)}
+                />
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            onClick={handleConnect}
-            disabled={!GOOGLE_CLIENT_ID || !googleReady || connect.busy}
-            className="mt-4 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {connect.busy ? "Connecting…" : accounts.length ? "Connect another Gmail" : "Connect Gmail"}
-          </button>
+          {accounts.length > 0 && (
+            <button
+              type="button"
+              onClick={handleConnect}
+              disabled={connectDisabled}
+              className="mt-4 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {connect.busy ? "Connecting…" : "Connect another Gmail"}
+            </button>
+          )}
           {!GOOGLE_CLIENT_ID && (
             <p className="mt-1 text-xs text-slate-500">
               Connecting Gmail isn&rsquo;t set up yet. The Google client ID is missing.
@@ -115,7 +142,7 @@ const EmailImportPage = () => {
       )}
 
       <p className="mt-4 text-sm text-slate-500">
-        Connect your Gmail so receipts that arrive in your inbox can be found. You can also forward receipts to your
+        Receipts found in your Gmail are saved to your receipts. You can also forward receipts to your
         @categorizr.com address.
       </p>
       <p className="mt-2 text-sm">

@@ -5,7 +5,10 @@ import { ApiError, apiRequest } from "../shared/apiRequest.js";
 const call = async (path, options) => {
   const body = await apiRequest(`gmailsync/${path}`, options);
   if (!body || typeof body !== "object" || body.code) {
-    throw new ApiError(body?.message || "Something went wrong. Please try again.", body?.code ?? "500");
+    const error = new ApiError(body?.message || "Something went wrong. Please try again.", body?.code ?? "500");
+    // A scan that is refused for now (429) says how long to wait.
+    if (body?.retry_after_seconds) error.retryAfterSeconds = Number(body.retry_after_seconds);
+    throw error;
   }
   return body;
 };
@@ -31,3 +34,25 @@ export const getGmailSyncHistory = (gmailEmail, options) =>
  */
 export const checkNewEmails = (gmailEmail, options) =>
   call("checkNewEmails", { method: "POST", json: { gmail_email: gmailEmail }, ...options });
+
+/**
+ * Writes to the live backend: the user turns Gmail off for one account. Its tokens are removed and
+ * the daily import stops reading that inbox; receipts already imported are kept.
+ */
+export const disconnectGmail = (gmailEmail, options) =>
+  call("disconnectGmail", { method: "POST", json: { gmail_email: gmailEmail }, ...options });
+
+/**
+ * Writes to the live backend: the user pressed Scan. The reply comes at once with the scan
+ * (status "running"); the backend keeps reading the inbox afterwards. If a scan is already
+ * running for the account, that scan comes back with already_running = true.
+ */
+export const startScan = (gmailEmail, options) =>
+  call("startScan", { method: "POST", json: { gmail_email: gmailEmail }, ...options });
+
+/**
+ * Read-only: progress and result of a scan. Give a scan_id, or a gmail_email for that account's
+ * latest scan (the daily import also writes scans). `has_scan: false` means there is none yet.
+ */
+export const getScanStatus = ({ scanId, gmailEmail } = {}, options) =>
+  call("getScanStatus", { query: { scan_id: scanId, gmail_email: gmailEmail }, ...options });

@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkNewEmails, connectGmailWithCode, getGmailConnectionStatus, getGmailSyncHistory } from "./gmailSyncApi.js";
+import {
+  checkNewEmails,
+  connectGmailWithCode,
+  disconnectGmail,
+  getGmailConnectionStatus,
+  getGmailSyncHistory,
+  getScanStatus,
+  startScan,
+} from "./gmailSyncApi.js";
 
 const withFetch = async (reply, run) => {
   const original = globalThis.fetch;
@@ -100,4 +108,55 @@ test("a missing Gmail address (011) becomes an error", async () => {
     withFetch({ code: "011", message: "gmail_email is invalid" }, () => checkNewEmails("")),
     (e) => e.code === "011"
   );
+});
+
+const capture = async (reply, run) => {
+  const original = globalThis.fetch;
+  let seen;
+  globalThis.localStorage = { getItem: () => "token" };
+  globalThis.fetch = async (url, init) => {
+    seen = { url, init };
+    return { ok: true, status: 200, text: async () => JSON.stringify(reply) };
+  };
+  try {
+    return { result: await run(), seen };
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
+test("starting a scan POSTs only the Gmail address", async () => {
+  const { result, seen } = await capture({ scan_id: 12, status: "running", percent: 0 }, () => startScan("a@gmail.com"));
+  assert.equal(result.scan_id, 12);
+  assert.equal(seen.url, "/api/gmailsync/startScan");
+  assert.equal(seen.init.method, "POST");
+  assert.deepEqual(JSON.parse(seen.init.body), { gmail_email: "a@gmail.com" });
+});
+
+test("scan progress is read with a GET and the scan id", async () => {
+  const { seen } = await capture({ has_scan: true, status: "running" }, () => getScanStatus({ scanId: 12 }));
+  assert.equal(seen.url, "/api/gmailsync/getScanStatus?scan_id=12");
+  assert.equal(seen.init.method, "GET");
+});
+
+test("the latest scan of one account is read by its Gmail address", async () => {
+  const { seen } = await capture({ has_scan: false }, () => getScanStatus({ gmailEmail: "a@gmail.com" }));
+  assert.equal(seen.url, "/api/gmailsync/getScanStatus?gmail_email=a%40gmail.com");
+});
+
+test("a scan refused for now (429) keeps how long to wait", async () => {
+  await assert.rejects(
+    withFetch({ code: "429", message: "Please wait.", retry_after_seconds: 240 }, () => startScan("a@gmail.com")),
+    (e) => e.code === "429" && e.retryAfterSeconds === 240
+  );
+});
+
+test("disconnecting POSTs the Gmail address", async () => {
+  const { result, seen } = await capture({ gmail_email: "a@gmail.com", gmail_status: 0, is_connected: false }, () =>
+    disconnectGmail("a@gmail.com")
+  );
+  assert.equal(result.gmail_status, 0);
+  assert.equal(seen.url, "/api/gmailsync/disconnectGmail");
+  assert.equal(seen.init.method, "POST");
+  assert.deepEqual(JSON.parse(seen.init.body), { gmail_email: "a@gmail.com" });
 });
