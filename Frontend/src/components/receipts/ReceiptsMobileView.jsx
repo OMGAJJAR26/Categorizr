@@ -8,6 +8,14 @@ import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import { isReceiptUnread } from "../../utils/receiptReadState";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
+import StatementChip from "../../features/receiptLabels/StatementChip";
+import {
+  AUTO_IMPORTED_ROW,
+  FILLED_PAYMENT_TEXT,
+  blankPaymentText,
+  getReceiptLabels,
+  withPaymentFill,
+} from "../../features/receiptLabels/receiptLabels";
 
 const ReceiptsMobileView = ({
   receipt,
@@ -65,14 +73,20 @@ const ReceiptsMobileView = ({
   // "New"/unread highlight for ANY receipt, per the mobile isRead rule.
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
 
+  const labels = getReceiptLabels(receipt);
+  const needsReview = isToBeVerified || labels.autoImported;
+  // Row look: Gmail imports use the mockup's grey; other receipts that need review keep the existing look.
+  const rowLook = labels.autoImported
+    ? AUTO_IMPORTED_ROW
+    : isToBeVerified
+    ? 'border-slate-400 border-2 bg-slate-50'
+    : isNewForwarded
+    ? 'border-blue-500 border-2 bg-blue-50/30'
+    : 'border-gray-200';
+
   return (
     <>
-    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${isToBeVerified ? 'border-slate-400 border-2 bg-slate-50' : isNewForwarded ? 'border-blue-500 border-2 bg-blue-50/30' : 'border-gray-200'}`}>
-      {isToBeVerified && (
-        <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
-          Needs Review
-        </span>
-      )}
+    <div className={`md:hidden flex flex-col gap-3 border rounded-2xl p-4 bg-white shadow-sm ${rowLook}`}>
       {isNewForwarded && (
         <span className="self-start bg-blue-50 text-blue-600 text-xs font-bold px-2 py-1 rounded-full border border-blue-400 uppercase tracking-wide">
           New
@@ -86,6 +100,16 @@ const ReceiptsMobileView = ({
       {(receipt.badgeStatus === "both" || receipt.badgeStatus === "received") && (
         <span className="self-start bg-white text-blue-500 text-xs font-semibold px-2 py-1 rounded-full border border-blue-500">
           Received
+        </span>
+      )}
+      {needsReview && (
+        <span className="self-start bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide">
+          {labels.autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}
+        </span>
+      )}
+      {labels.statementMatched && (
+        <span className="self-start">
+          <StatementChip />
         </span>
       )}
       <div className={`flex justify-between items-center ${isUnread ? 'text-gray-400' : 'text-gray-800'}`}>
@@ -139,11 +163,12 @@ const ReceiptsMobileView = ({
         </div>
         
         {(() => {
-          const paymentDisplay = getPaymentDisplay(receipt);
+          const rawPayment = getPaymentDisplay(receipt);
+          const paymentDisplay = withPaymentFill(rawPayment, labels);
           const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
           if (!hasPayment) {
             return (
-              <div className="col-span-2 text-gray-500 font-medium">-</div>
+              <div className="col-span-2 text-gray-500 font-medium">{blankPaymentText(labels)}</div>
             );
           }
           const logo = getPaymentLogo(receipt);
@@ -157,7 +182,7 @@ const ReceiptsMobileView = ({
                   onError={(e) => { e.target.style.display = 'none'; }}
                 />
               )}
-              <div className={`text-gray-900 font-medium ${isUnread ? 'text-gray-400' : ''}`}>
+              <div className={`${paymentDisplay !== rawPayment ? `font-medium ${FILLED_PAYMENT_TEXT}` : 'text-gray-900 font-medium'} ${isUnread ? 'text-gray-400' : ''}`}>
                 {paymentDisplay}
               </div>
             </div>
