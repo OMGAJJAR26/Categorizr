@@ -8,6 +8,8 @@ import { receiptDescription } from "../../utils/receiptTextFields";
 import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
+import { AUTO_IMPORTED_ROW, blankPaymentText, getReceiptLabels } from "../../features/receiptLabels/receiptLabels";
+import { slideInProps } from "../../features/receiptLabels/freshImports";
 
 const ReceiptsTable = ({
   receipt,
@@ -44,6 +46,18 @@ const ReceiptsTable = ({
   // "New"/unread highlight for ANY receipt, per the mobile isRead rule.
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
 
+  const labels = getReceiptLabels(receipt);
+  // After a Gmail scan, a new Auto-Imported receipt slides in the first time the list shows it.
+  const fresh = slideInProps(receipt, labels.autoImported);
+  // Row look: Gmail imports use the design's grey; every other receipt keeps the existing look.
+  const rowLook = labels.autoImported
+    ? AUTO_IMPORTED_ROW
+    : isToBeVerified
+    ? "border-slate-400 border-2 bg-slate-50"
+    : isNewForwarded
+    ? "border-blue-500 border-2 bg-blue-50/30"
+    : "";
+
   const getFormattedDate = () => formatReceiptDate(receipt);
 
   const getReceiptType = () => {
@@ -61,9 +75,12 @@ const ReceiptsTable = ({
   return (
     <>
       {/* Desktop View - Large screens (lg+) */}
-      <div className={`hidden lg:grid receipt-row-grid items-center border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${isToBeVerified ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
+      <div className={`hidden lg:grid receipt-row-grid items-center border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${rowLook} ${fresh.className || ""}`}
+        style={fresh.style}
+        onAnimationEnd={fresh.onAnimationEnd}
+      >
         <div className="col-span-8 -mt-1 -mb-1">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} />
+          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} autoImported={labels.autoImported} />
         </div>
 
         <div className="text-gray-800 font-medium text-sm xl:text-base flex items-center gap-2.5">
@@ -97,7 +114,7 @@ const ReceiptsTable = ({
             const paymentDisplay = getPaymentDisplay(receipt);
             const hasPayment = paymentDisplay && paymentDisplay !== "-" && paymentDisplay !== "—";
             if (!hasPayment) {
-              return <span className="text-sm xl:text-base text-gray-500">—</span>;
+              return <span className="text-sm xl:text-base text-gray-500">{blankPaymentText(labels, "—")}</span>;
             }
             const logo = getPaymentLogo(receipt);
             return (
@@ -210,9 +227,12 @@ const ReceiptsTable = ({
       </div>
 
       {/* Tablet View - Medium screens (md to lg) */}
-      <div className={`hidden md:flex lg:hidden flex-col border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${isToBeVerified ? "border-slate-400 border-2 bg-slate-50" : isNewForwarded ? "border-blue-500 border-2 bg-blue-50/30" : ""}`}>
+      <div className={`hidden md:flex lg:hidden flex-col border rounded-xl shadow-sm hover:shadow-md hover:bg-gray-50 transition p-3 ${rowLook} ${fresh.className || ""}`}
+        style={fresh.style}
+        onAnimationEnd={fresh.onAnimationEnd}
+      >
         <div className="mb-2">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} />
+          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} autoImported={labels.autoImported} />
         </div>
 
         <div className="flex justify-between items-center mb-2">
@@ -249,7 +269,7 @@ const ReceiptsTable = ({
               return (
                 <div>
                   <span className="text-gray-500 text-xs uppercase">Payment</span>
-                  <div className="font-medium text-gray-500">-</div>
+                  <div className="font-medium text-gray-500">{blankPaymentText(labels, "-")}</div>
                 </div>
               );
             }

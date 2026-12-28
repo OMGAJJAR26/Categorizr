@@ -177,3 +177,25 @@ h1.text-5xl {
     background-color: #e5e7eb;
   }
 }
+
+/* A new Auto-Imported receipt slides into the list after a Gmail scan (the design's "slide":
+   0.5s, from 30px above, fading in). Rows get their own animation-delay so they arrive one
+   after another. See features/receiptLabels/freshImports.js. */
+@keyframes receipt-slide-in {
+  from {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.receipt-slide-in {
+  animation: receipt-slide-in 0.5s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-slide-in {
+    animation: none;
+  }
+}
