@@ -9,6 +9,7 @@ import { DataProvider } from "./context/DataContext";
 import TaxTypePopup from "./components/filters/TaxTypePopup";
 import { lazyWithReload } from "./utils/lazyWithReload";
 import RouteSkeleton from "./components/skeleton/RouteSkeleton";
+import { NEW_FEATURES_ENABLED } from "./features/featureFlags";
 
 // Login/Signup load with the app; everything after sign-in is split into its own
 // chunk so the login screen no longer downloads PDF/OCR/spreadsheet libraries.
@@ -19,6 +20,7 @@ const ReceiptDetail = lazyWithReload(() => import("./pages/ReceiptDetail"));
 const SummaryReport = lazyWithReload(() => import("./pages/SummaryReport"));
 const Settings = lazyWithReload(() => import("./pages/Settings"));
 const ReceiptGallery = lazyWithReload(() => import("./pages/ReceiptGallery"));
+const EmailImportPage = lazyWithReload(() => import("./features/gmailImport/EmailImportPage"));
 
 const RequireAuth = ({ children }) => {
   const token = localStorage.getItem("token");
@@ -50,6 +52,9 @@ const App = () => {
             <Route path="/summary-report" element={<RequireAuth><SummaryReport /></RequireAuth>} />
             <Route path="/tax-report" element={<RequireAuth><TaxTypePopup /></RequireAuth>} />
             <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+            {NEW_FEATURES_ENABLED && (
+              <Route path="/email-import" element={<RequireAuth><EmailImportPage /></RequireAuth>} />
+            )}
           </Routes>
           </Suspense>
         </DataProvider>
