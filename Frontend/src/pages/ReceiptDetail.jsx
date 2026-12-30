@@ -171,6 +171,7 @@ import JSZip from "jszip";
 import { downloadCsv, objectsToCsv } from "../utils/csv";
 import { downloadHtmlPdf, renderHtmlToPdfBlob } from "../utils/htmlToPdf";
 import { shouldMarkReceiptRead } from "../utils/receiptReadState";
+import { isAutoImportedPendingReview } from "../features/receiptLabels/receiptLabels";
 
 /** Match receipt ids across number/string API shapes. */
 const findReceiptIndexInList = (list, id) => {
@@ -1565,6 +1566,8 @@ useEffect(() => {
     r.fk_forward_from_receipt_id !== 0;
   const isDraft =
     r?.is_draft === "1" ||
+    // Gmail Auto-Imported receipts wait in "Receipts to Review" until saved (same rule as the list).
+    isAutoImportedPendingReview(r) ||
     (
       r?.fk_incoming_email_id &&
       r.fk_incoming_email_id !== "0" &&

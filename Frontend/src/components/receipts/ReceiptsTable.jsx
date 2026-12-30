@@ -8,7 +8,7 @@ import { receiptDescription } from "../../utils/receiptTextFields";
 import { isUnreadHighlightReceipt } from "../../hooks/useReceiptGrouping";
 import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
-import { AUTO_IMPORTED_ROW, blankPaymentText, getReceiptLabels } from "../../features/receiptLabels/receiptLabels";
+import { AUTO_IMPORTED_ROW, REVIEW_ROW, blankPaymentText, getReceiptLabels } from "../../features/receiptLabels/receiptLabels";
 import { slideInProps } from "../../features/receiptLabels/freshImports";
 
 const ReceiptsTable = ({
@@ -49,11 +49,12 @@ const ReceiptsTable = ({
   const labels = getReceiptLabels(receipt);
   // After a Gmail scan, a new Auto-Imported receipt slides in the first time the list shows it.
   const fresh = slideInProps(receipt, labels.autoImported);
-  // Row look: Gmail imports use the design's grey; every other receipt keeps the existing look.
-  const rowLook = labels.autoImported
+  // Row look: receipts in "Receipts to Review" use the mobile app's grey card; a reviewed Gmail
+  // import keeps the design's grey; every other receipt keeps the existing look.
+  const rowLook = isToBeVerified
+    ? REVIEW_ROW
+    : labels.autoImported
     ? AUTO_IMPORTED_ROW
-    : isToBeVerified
-    ? "border-slate-400 border-2 bg-slate-50"
     : isNewForwarded
     ? "border-blue-500 border-2 bg-blue-50/30"
     : "";
@@ -80,7 +81,7 @@ const ReceiptsTable = ({
         onAnimationEnd={fresh.onAnimationEnd}
       >
         <div className="col-span-8 -mt-1 -mb-1">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} autoImported={labels.autoImported} />
+          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded && !isToBeVerified} autoImported={labels.autoImported} />
         </div>
 
         <div className="text-gray-800 font-medium text-sm xl:text-base flex items-center gap-2.5">
@@ -232,7 +233,7 @@ const ReceiptsTable = ({
         onAnimationEnd={fresh.onAnimationEnd}
       >
         <div className="mb-2">
-          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded} autoImported={labels.autoImported} />
+          <ReceiptBadges receipt={receipt} isToBeVerified={isToBeVerified} isNewForwarded={isNewForwarded && !isToBeVerified} autoImported={labels.autoImported} />
         </div>
 
         <div className="flex justify-between items-center mb-2">

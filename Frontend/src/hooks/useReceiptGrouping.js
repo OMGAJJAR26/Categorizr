@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { filterReceipts } from "../utils/receiptFilters";
 import { sortReceipts, sortYears, compareByDayThenTotal } from "../utils/receiptSorting";
 import { isNewForwardedReceipt } from "../utils/receiptReadState";
+import { isAutoImportedPendingReview } from "../features/receiptLabels/receiptLabels";
 
 // The read/unread rules live in utils/receiptReadState.js (pure, unit-tested).
 export { isReceiptRead, isNewForwardedReceipt, isUnreadHighlightReceipt } from "../utils/receiptReadState";
@@ -12,10 +13,12 @@ export { isReceiptRead, isNewForwardedReceipt, isUnreadHighlightReceipt } from "
  *   1. iOS/Android manually-drafted receipts (is_draft === "1")
  *   2. Email-received eReceipts (fk_incoming_email_id set, NOT a network-forward)
  *      that haven't been saved yet (is_verify !== "1")
+ *   3. Gmail Auto-Imported receipts that haven't been saved yet (feature flag on)
  */
 const isToBeVerified = (r) => {
   if (!r) return false;
   if (r.is_draft === "1") return true;
+  if (isAutoImportedPendingReview(r)) return true;
   const hasEmailId =
     r.fk_incoming_email_id != null &&
     r.fk_incoming_email_id !== "0" &&

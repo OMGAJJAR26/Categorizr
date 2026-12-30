@@ -1594,7 +1594,7 @@ const HomePage = () => {
               {/* ── Draft / To Be Verified receipts ── */}
               {(draftReceipts.length > 0 || pendingScanCount > 0) && (
                 <div className="mb-4">
-                  <div className="home-year-header bg-slate-200 border-b border-slate-300 flex items-center justify-between">
+                  <div className="home-year-header !bg-[#E8EDF3] border-b border-slate-300 flex items-center justify-between !flex-row !items-center !gap-2 text-[13px] sm:text-base">
                     <span className="text-slate-700 font-bold">
                       Receipts to Review ({draftReceipts.length}{" "}
                       {draftReceipts.length === 1 ? "Receipt" : "Receipts"})
@@ -1604,8 +1604,8 @@ const HomePage = () => {
                         </span>
                       )}
                     </span>
-                    <span className="text-slate-700 font-bold">
-                      TOTAL: {formatCurrency(
+                    <span className="text-slate-700 font-bold whitespace-nowrap">
+                      Total: {formatCurrency(
                         draftReceipts.reduce((sum, r) => sum + (parseFloat(r.purchasePrice) || 0), 0)
                       )}
                     </span>

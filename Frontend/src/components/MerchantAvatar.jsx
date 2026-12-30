@@ -23,7 +23,7 @@ const MiscellaneousAvatar = ({ className }) => (
 
 // ─── component ──────────────────────────────────────────────────────────────
 
-const MerchantAvatar = ({ name, explicitUrl, className = "w-6 h-6" }) => {
+const MerchantAvatar = ({ name, explicitUrl, className = "w-6 h-6", letterClassName = "bg-gray-300 text-gray-700", letterSize = "text-xs" }) => {
   // Special badge for Miscellaneous merchant
   if (name?.toString().trim().toLowerCase() === "miscellaneous") {
     return <MiscellaneousAvatar className={className} />;
@@ -59,7 +59,7 @@ const MerchantAvatar = ({ name, explicitUrl, className = "w-6 h-6" }) => {
   if (!finalDisplay) {
     return (
       <div
-        className={`${className} rounded bg-gray-300 text-gray-700 flex items-center justify-center text-xs font-bold`}
+        className={`${className} rounded ${letterClassName} flex items-center justify-center ${letterSize} font-bold`}
         aria-label={`${name} Merchant`}
         title={`${name} Merchant`}
       >

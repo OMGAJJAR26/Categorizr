@@ -10,6 +10,7 @@ import RowSelectCheckbox from "./RowSelectCheckbox";
 import ComingSoonIntegrations from "./ComingSoonIntegrations";
 import { AUTO_IMPORTED_ROW, blankPaymentText, getReceiptLabels } from "../../features/receiptLabels/receiptLabels";
 import { slideInProps } from "../../features/receiptLabels/freshImports";
+import ReviewReceiptCard from "./ReviewReceiptCard";
 
 const ReceiptsMobileView = ({
   receipt,
@@ -66,6 +67,22 @@ const ReceiptsMobileView = ({
 
   // "New"/unread highlight for ANY receipt, per the mobile isRead rule.
   const isNewForwarded = isUnreadHighlightReceipt(receipt);
+
+  // Receipts in the "Receipts to Review" section use the mobile app's card.
+  if (isToBeVerified) {
+    return (
+      <ReviewReceiptCard
+        receipt={receipt}
+        getPaymentLogo={getPaymentLogo}
+        getPaymentDisplay={getPaymentDisplay}
+        onViewClick={onViewClick}
+        formatCurrency={formatCurrency}
+        selectionMode={selectionMode}
+        isSelected={isSelected}
+        onToggleSelect={onToggleSelect}
+      />
+    );
+  }
 
   const labels = getReceiptLabels(receipt);
   // After a Gmail scan, a new Auto-Imported receipt slides in the first time the list shows it.
