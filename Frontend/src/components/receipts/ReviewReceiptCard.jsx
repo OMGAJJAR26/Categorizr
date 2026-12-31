@@ -10,7 +10,7 @@ import { slideInProps } from "../../features/receiptLabels/freshImports";
 // Needs Review pill top-left, cloud top-right, logo (or letter) on the left, merchant / category /
 // type in the middle, amount / date / card on the right. Tap the card to open the receipt.
 
-const PILL = "bg-slate-500 text-slate-50 text-xs font-bold px-3 py-1 rounded-full tracking-wide";
+const PILL = "bg-slate-500 text-slate-50 text-[13px] font-medium leading-none px-2.5 py-[3px] rounded-full";
 
 // The app shows the date without the year; the year is added only for another year, because this
 // section can hold receipts from several years.
@@ -56,11 +56,11 @@ const ReviewReceiptCard = ({
             open();
           }
         }}
-        className={`md:hidden flex flex-col gap-2 rounded-xl p-3 cursor-pointer ${REVIEW_ROW} ${fresh.className || ""}`}
+        className={`md:hidden flex flex-col gap-1 rounded-lg px-2.5 pt-1.5 pb-2 cursor-pointer ${REVIEW_ROW} ${fresh.className || ""}`}
         style={fresh.style}
         onAnimationEnd={fresh.onAnimationEnd}
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <RowSelectCheckbox selectionMode={selectionMode} isSelected={isSelected} onToggleSelect={onToggleSelect} />
             <span className={PILL}>{labels.autoImported ? "Needs Review - Auto-Imported" : "Needs Review"}</span>
@@ -86,15 +86,15 @@ const ReviewReceiptCard = ({
               e.stopPropagation();
               setShowCloudPopup(true);
             }}
-            className="p-0.5 flex-shrink-0 hover:opacity-70 transition-opacity"
+            className="flex-shrink-0 hover:opacity-70 transition-opacity !p-0 !m-0 !min-h-0 !min-w-0"
             title="Backed up to cloud"
           >
-            <img src="/cloudsave.svg" alt="Cloud saved" className="w-6 h-6 object-contain" />
+            <img src="/cloudsave.svg" alt="Cloud saved" className="w-5 h-5 object-contain" />
           </button>
         </div>
 
-        <div className="flex items-stretch gap-3">
-          <div className="w-14 h-14 shrink-0 bg-white rounded flex items-center justify-center overflow-hidden p-0.5">
+        <div className="flex items-stretch gap-2.5">
+          <div className="w-[58px] h-[58px] shrink-0 bg-white rounded flex items-center justify-center overflow-hidden p-0.5">
             <MerchantAvatar
               name={receipt.storeName || receipt.merchant}
               explicitUrl={receipt.store_image}
@@ -105,24 +105,24 @@ const ReviewReceiptCard = ({
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col justify-between">
-            <div className="font-bold text-gray-900 text-base leading-tight break-words">{merchant}</div>
-            <div className="text-sm text-gray-800 truncate min-h-[1.25rem]">{receipt.expense_type || ""}</div>
-            <div className="text-sm text-gray-400 min-h-[1.25rem]">{type}</div>
+            <div className="font-medium text-gray-900 text-[17px] leading-[1.15] break-words">{merchant}</div>
+            <div className="text-[16px] leading-[1.15] text-gray-900 truncate min-h-0">{receipt.expense_type || ""}</div>
+            <div className="text-[16px] leading-[1.15] text-gray-400 min-h-0">{type}</div>
           </div>
 
           <div className="shrink-0 flex flex-col items-end justify-between text-right">
-            <div className={`font-bold text-base leading-tight ${negative ? "text-red-600" : "text-gray-900"}`}>
+            <div className={`font-medium text-[17px] leading-[1.15] ${negative ? "text-red-600" : "text-gray-900"}`}>
               {formatCurrency(receipt.purchasePrice || 0)}
             </div>
-            <div className="text-sm text-gray-800">{shortDate(receipt)}</div>
-            <div className="flex items-center justify-end gap-1.5 text-sm text-gray-800 min-h-[1.25rem]">
+            <div className="text-[16px] leading-[1.15] text-gray-900">{shortDate(receipt)}</div>
+            <div className="flex items-center justify-end gap-1.5 whitespace-nowrap text-[16px] leading-[1.15] text-gray-900 min-h-0">
               {hasPayment ? (
                 <>
                   {logo && (
                     <img
                       src={logo}
                       alt="Payment logo"
-                      className="w-6 h-4 object-contain"
+                      className="w-9 h-5 object-contain shrink-0"
                       onError={(e) => { e.target.style.display = "none"; }}
                     />
                   )}

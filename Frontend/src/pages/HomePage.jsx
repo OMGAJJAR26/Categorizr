@@ -1595,16 +1595,19 @@ const HomePage = () => {
               {(draftReceipts.length > 0 || pendingScanCount > 0) && (
                 <div className="mb-4">
                   <div className="home-year-header !bg-[#E8EDF3] border-b border-slate-300 flex items-center justify-between !flex-row !items-center !gap-2 text-[13px] sm:text-base">
-                    <span className="text-slate-700 font-bold">
-                      Receipts to Review ({draftReceipts.length}{" "}
-                      {draftReceipts.length === 1 ? "Receipt" : "Receipts"})
+                    <span className="text-slate-700 font-bold text-[14px] sm:text-base">
+                      Receipts to Review{" "}
+                      <span className="text-[12px] sm:text-base whitespace-nowrap">
+                        ({draftReceipts.length}{" "}
+                        {draftReceipts.length === 1 ? "Receipt" : "Receipts"})
+                      </span>
                       {scanSkeletonCount > 0 && (
                         <span className="ml-2 font-semibold text-slate-600">
                           • Scanning {scanSkeletonCount}…
                         </span>
                       )}
                     </span>
-                    <span className="text-slate-700 font-bold whitespace-nowrap">
+                    <span className="text-slate-700 font-bold whitespace-nowrap text-[14px] sm:text-base">
                       Total: {formatCurrency(
                         draftReceipts.reduce((sum, r) => sum + (parseFloat(r.purchasePrice) || 0), 0)
                       )}
